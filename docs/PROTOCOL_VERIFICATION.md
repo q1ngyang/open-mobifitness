@@ -1,6 +1,6 @@
 # 官方协议复核 / Protocol verification
 
-最新修复、三方序列复核、记录链及界面验收见 [v0.3.4 验证](V034_VALIDATION.md)。下文基础 oracle 数量与早期测试记录保留原有范围。V2 划船子型 7–10 已补齐 MRH3208、MRH3204、MRH1105A、MRH3202 名称。
+当前双端发布与验证范围见 [v0.3.7](releases/v0.3.7.md)。早期 Android 三方序列复核、记录链及界面验收见 [v0.3.4 验证](V034_VALIDATION.md)。下文基础 oracle 数量与早期测试记录保留原有范围。V2 划船子型 7–10 已补齐 MRH3208、MRH3204、MRH1105A、MRH3202 名称。
 
 [设备支持](COMPATIBILITY.md) · [对照工具](../tools/protocol-oracle/README.md) · [算法](ALGORITHM_AUDIT.md)
 

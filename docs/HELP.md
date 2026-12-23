@@ -13,7 +13,7 @@
 
 1. 打开「设置 → 设备诊断」，确认「记录蓝牙协议报文」已开启。新安装默认开启；如果你曾手动关闭，需要重新打开。
 2. 回到「设备」连接并复现问题。例如轻踩约 15 秒，或尝试相邻档位的调节，记下当时的现象。
-3. 尽快回到「设置 → 设备诊断 → 导出诊断日志」，保存 `OpenMOBI-diagnostics.txt`。日志会自动清理，长时间等待会丢失较早的报文。
+3. 尽快回到「设置 → 设备诊断 → 导出诊断日志」，保存 TXT 文件。Android 默认文件名为 `OpenMOBI-diagnostics.txt`，iOS 文件名在后缀前另有一段随机标识。日志会自动清理，长时间等待会丢失较早的报文。
 4. 打开[问题反馈表单](https://github.com/q1ngyang/open-mobifitness/issues/new?template=device-problem.yml)，按提示填写，并把刚保存的 TXT 文件拖入附件区域。手机浏览器也可点附件按钮选择文件。
 
 搜不到器材时也可以导出日志。若无法导出，请写明卡在哪一步，不用等日志齐全才反馈。
@@ -41,7 +41,7 @@ iOS 首次公开发布，欢迎反馈。请注明普通版或 Debug、系统版�
 
 1. Open Settings → Device diagnostics and check that Record Bluetooth packets is on. It defaults to on for new installs, but preserves a previous choice to turn it off.
 2. Connect and reproduce the problem. For example, move gently for about 15 seconds or change resistance by one level, and note what happened.
-3. Promptly return to Settings → Device diagnostics → Export diagnostic log and save `OpenMOBI-diagnostics.txt`. Logs clear automatically, so older packets may disappear if you wait too long.
+3. Promptly return to Settings → Device diagnostics → Export diagnostic log and save the text file. Android suggests `OpenMOBI-diagnostics.txt`. iOS adds a random identifier before `.txt`. Logs clear automatically, so older packets may disappear if you wait too long.
 4. Open the [problem report form](https://github.com/q1ngyang/open-mobifitness/issues/new?template=device-problem.yml) and drag the TXT into its attachment field. On a phone, use the attachment button to pick the file.
 
 You can export a log even if scanning finds nothing. If export itself fails, tell us which step failed; a missing log should not stop you from reporting the issue.

@@ -13,17 +13,17 @@
 
 ## 本地用户
 
-点击顶栏称呼添加或切换用户，可选择照片头像。每人分别保存记录、方案、收藏、显示偏好与身体参数，默认每次开始记录前确认身份；记录中和暂停时不能换人。到「设置 → 本机用户」管理档案，移除默认保留历史，删除数据需另行勾选不可恢复确认。旧版记录升级后保留为“历史未分配”，可预览后认领。详见 [v0.3.0 使用变化](V030_GUIDE.md)。
+点击顶栏称呼添加或切换用户，可选择照片头像。每人分别保存记录、方案、收藏、显示偏好与身体参数，默认每次开始记录前确认身份；记录中和暂停时不能换人。到「设置 → 本机用户」管理档案，移除默认保留历史，删除数据需另行勾选不可恢复确认。从早期单用户 Android 版本升级后，旧记录保留为“历史未分配”，可预览后认领。
 
 ## 仅控制或开始记录
 
-连接后，在首页自由运动卡片选择「仅控制」，即可查看实时指标、调阻和使用悬浮窗；这个模式不保存记录，今日统计也不会增加。需要保存时点「开始记录」，保留当前连接和档位，从新的计数基准开始。结束保存后显示完成报告，关闭报告返回首页；设备连接保留，记录可在「记录」页查看。
+连接后，在首页自由运动卡片选择「仅控制」，可以查看实时指标，在支持的器材上调阻。这个模式不保存记录，今日统计也不会增加。需要保存时点「开始记录」，保留当前连接和档位，从新的计数基准开始。结束保存后显示完成报告，关闭报告返回首页；设备连接保留，记录可在「记录」页查看。
 
-不再使用时，点击底部红色描边「退出」即可断开器材及心率配件并回到首页，不生成记录。
+不再使用时，点击运动页底部的「退出」即可断开器材及心率配件并回到首页，不生成记录。
 
 一台主运动器材可以另接一台心率配件。「设备」页保留连接成功的常用设备，可加备注或移除；点设备后才会连接，不自动套用上次档位。断连会暂停记录，重连后确认读数，再主动继续。
 
-阻力区可按当前设备保存最多四个常用档位，编辑不会立即调阻。没有档位回报的设备会明确标为设定值；待确认请求与实际阻力分开显示。
+在支持调阻的器材上，点阻力区「常用档位」旁的「编辑」，可为当前设备保存最多四个档位。[双端截图](SCREENSHOTS.md)使用 4、8、12、18 档，实际可选范围由器材决定。编辑并保存不会立即调阻。没有档位回报的设备会明确标为设定值；待确认请求与实际阻力分开显示。
 
 ## 开始一次训练
 
@@ -53,8 +53,8 @@
 - 「记录」默认展示周概览，可按用户、设备、来源筛选和搜索，并切换月／年趋势。查看其他人的记录不会切换当前训练用户。列表默认显示本月及之前五个月，较早的记录在「全部记录」按年／月查找。
 - 点击记录查看时长、热量、距离，以及按同类指标分组的均值／极值；默认展示有数据的功率折线图。内容取决于器材提供的数据，缺测不补零、不跨缺测区间连线。
 - 运动表现和阻力折线图下方的统计一致：平均阻力保留一位小数，最大／最低为整数档位，旁边显示整数百分比。百分比使用该次记录保存的设备档位范围；缺少范围的旧记录不推算百分比。
-- 「记录 → ⋮ → 导出统计 CSV」适合用表格软件查看；它不是备份文件，不能重新导入。
-- 换设备或重装前，到「设置 → 数据管理 → 导出完整备份」。备份包含全部保留的用户、头像、个人设置、方案及记录。在新设备同一页面选择「导入文件」，预览后确认；已有档案与个人设置默认不覆盖，共享偏好按所选组恢复。重复记录跳过，内容冲突则取消导入。v0.3.0 新备份需要兼容的新版本读取。卸载会删除 App 内数据。
+- 从「记录」页的更多菜单选择「导出统计 CSV」适合用表格软件查看；它不是备份文件，不能重新导入。
+- 换设备或重装前，到「设置 → 数据管理 → 导出完整备份」。备份包含全部保留的用户、头像、个人设置、方案及记录。在新设备同一页面选择「导入文件」，预览后确认；已有档案与个人设置默认不覆盖，共享偏好按所选组恢复。重复记录跳过，内容冲突则取消导入。Android 和 iOS 之间也可以转移[完整备份](DATA_FORMAT.md)。建议两端使用相同版本，导入后重新搜索并连接器材。卸载会删除 App 内数据。
 
 热量、功率、虚拟距离上的 `≈` 表示估算。点击「设置」顶部当前用户卡的编辑按钮调整体重；具体来源见[训练说明](TRAINING.md)。
 
@@ -75,17 +75,17 @@ The regular, Debug and original apps can coexist, but only one app should connec
 
 ### Local profiles
 
-Use the header name to add or switch profiles and choose a photo avatar. Each profile keeps separate history, plans, favorites, display preferences and body parameters. Recording confirms identity by default; active and paused recordings lock it. Manage profiles in Settings → Local users. Removal preserves history by default, while deleting data requires an explicit irreversible-action acknowledgment. Upgraded legacy records remain unassigned until previewed and claimed. See the [v0.3.0 guide](V030_GUIDE.md#english).
+Use the header name to add or switch profiles and choose a photo avatar. Each profile keeps separate history, plans, favorites, display preferences and body parameters. Recording confirms identity by default; active and paused recordings lock it. Manage profiles in Settings → Local users. Removal preserves history by default, while deleting data requires an explicit irreversible-action acknowledgment. When upgrading from a single-profile Android version, preview and claim any unassigned legacy workouts.
 
 ### Control only or record
 
-After connecting, choose Control only on the home card to view readings, adjust resistance and use floating panels without creating history. Start recording retains the connection and level, using a new counter baseline. Finishing shows the saved report; closing it returns home while retaining device connections. The saved workout remains available in History.
+After connecting, choose Control only on the home card to view readings and adjust resistance on supported machines without creating history. Start recording retains the connection and level, using a new counter baseline. Finishing shows the saved report; closing it returns home while retaining device connections. The saved workout remains available in History.
 
-When finished, tap the red outlined Exit button in the bottom dock to disconnect equipment and the heart-rate accessory and return home without creating a record.
+When finished, tap Exit at the bottom of the workout screen to disconnect equipment and the heart-rate accessory and return home without creating a record.
 
 Use one primary machine and an optional heart-rate accessory. Successfully connected devices appear in Devices, with optional notes and removal. Tap to connect; saved levels are never applied automatically. A disconnect pauses recording; reconnect, check the readings and resume explicitly.
 
-Save up to four resistance presets for the current equipment. Editing presets does not change resistance. Devices without resistance feedback show the commanded value explicitly; pending requests stay distinct from actual feedback.
+Tap Edit next to Quick levels to save up to four presets for the connected machine. The [screenshots](SCREENSHOTS.md) use 4, 8, 12 and 18. Available levels depend on the machine. Editing presets does not change resistance. Devices without resistance feedback show the commanded value explicitly; pending requests stay distinct from actual feedback.
 
 ### Start a workout
 
@@ -115,8 +115,8 @@ Hints compare readings with your entered range without inferring personal zones,
 - History opens to the weekly overview. Search or filter by user, equipment and source, and switch to monthly/yearly trends. Viewing another user's history does not change the training user. The list shows this month and the previous five months; use All records for older workouts.
 - Open a workout for duration, energy, distance and grouped averages/extremes. Available power is the default line chart. Missing intervals are neither filled with zero nor joined by a line.
 - Performance and the resistance chart summary use the same values: average resistance has one decimal place, maximum/minimum use integer levels, and adjacent percentages are integers. Percentages use the equipment range archived with that workout; legacy records without that range do not infer a percentage.
-- History → ⋮ → Export summary CSV creates a readable spreadsheet report. This report cannot be imported as a backup.
-- Before reinstalling or moving devices, use Settings → Data management → Export full backup. It includes all retained profiles, avatars, personal settings, plans and records. Choose Import file on the new device and review the preview. Existing profiles and personal preferences are not overwritten by default; shared settings follow your selected groups. Identical records are skipped; conflicting content cancels the import. New v0.3.0 backups require a compatible new app. Uninstalling removes local app data.
+- Choose Export summary CSV from the menu in History to create a spreadsheet report. This report cannot be imported as a backup.
+- Before reinstalling or moving devices, use Settings → Data management → Export full backup. It includes all retained profiles, avatars, personal settings, plans and records. Choose Import file on the new device and review the preview. Existing profiles and personal preferences are not overwritten by default; shared settings follow your selected groups. Identical records are skipped; conflicting content cancels the import. You can also transfer a [full backup](DATA_FORMAT.md#english) between Android and iOS. Use the same app version on both devices when possible, then scan and reconnect after import. Uninstalling removes local app data.
 
 `≈` marks estimated energy, power or virtual distance. Edit the current profile card at the top of Settings to adjust weight; see [workout notes](TRAINING.md#english) for data sources.
 

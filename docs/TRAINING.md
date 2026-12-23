@@ -4,13 +4,13 @@
 
 ## 仅控制与记录
 
-首页「仅控制」用于实时看数和调阻，不计记录时长、不创建历史。手机竖屏默认用两列显示即时指标，数值和单位同排；椭圆机／单车的自由记录默认显示频率、心率、距离和热量。自选指标仍按器材保存，多于四项时可翻页。
+首页「仅控制」用于实时看数和调阻，不计记录时长、不创建历史。手机竖屏默认用两列显示即时指标，宽屏可同屏显示六项。椭圆机／单车的自由记录默认显示频率、心率、距离和热量。自选指标仍按器材保存，多于四项时可翻页。
 
 「开始记录」保留当前连接和档位，从零累计本次记录；「结束保存」后打开本次运动详情。暂停或断连时停止累计，重连后须主动继续。首页「今日已记录」统计当前用户已保存的记录，并标明演示次数。个人频率／心率提示需要手动设置并启用，仅提示范围，不改变阻力或推荐训练。
 
 ## 计划完成后
 
-最后一个阶段达到目标时，记录和自动调阻暂停，显示“结束并查看详情”和“继续运动”两个选择。等待选择的时间不计入记录。继续运动保留同一次记录和原方案，改为手动控制；详情分别显示计划时长和追加时长。弹窗的勾勾位于标题及方案说明右侧，按两行文字整体居中。
+最后一个阶段达到目标时，记录和自动调阻暂停，显示“结束并查看详情”和“继续运动”两个选择。等待选择的时间不计入记录。继续运动保留同一次记录和原方案，改为手动控制；详情分别显示计划时长和追加时长。
 
 保存失败会保留暂停记录并允许重试；退出应用后，待选择的完成状态也会恢复。暂停记录不会停止器材电机。
 
@@ -32,7 +32,9 @@
 
 ## 哪些指标可以显示？
 
-在「显示设置」选择和排序：主运动页最多 12 项，小窗 2 项，大窗 4 项，按器材类型分别保存。椭圆机提供通用项、频率、阻力、功率、速度及可用的坡度；划船机提供桨频、桨数、拉力、配速等；跑步机提供速度、坡度、步频、步幅等。跳绳和哑铃有各自的次数／重量项目。切换器材会切换对应配置；旧设置会先过滤不适用指标。
+在「显示设置」中选择指标并排序，每种器材单独保存。主运动页最多选择 12 项。[Android 悬浮窗](SCREENSHOTS.md#android)的小窗和大窗分别最多显示 2 项和 6 项。[iOS 画中画](SCREENSHOTS.md#ios)的「实时」和「展开」也分别最多显示 2 项和 6 项。
+
+椭圆机提供通用项、频率、阻力、功率、速度及可用的坡度；划船机提供桨频、桨数、拉力、配速等；跑步机提供速度、坡度、步频、步幅等。跳绳和哑铃有各自的次数／重量项目。切换器材会切换对应配置；旧设置会先过滤不适用指标。
 
 能否显示取决于器材有没有对应数据。缺失显示 `—`；`≈` 表示估算，不是传感器实测。
 
@@ -61,13 +63,13 @@ V1 功率采用官方旧版的数学模型，不是功率计读数，部分高�
 
 ### Control only and recording
 
-Control only shows live readings and resistance controls without recording time or creating history. Phone portrait uses two metric columns with inline units. Elliptical/bike free recordings default to cadence, heart rate, distance and energy. Custom selections remain separate by machine; more than four metrics can be paged.
+Control only shows live readings and resistance controls without recording time or creating history. Phones in portrait show two columns of readings. A wide screen can show six readings at once. Elliptical/bike free recordings default to cadence, heart rate, distance and energy. Custom selections remain separate by machine; more than four metrics can be paged.
 
 Start recording retains the connection and level and begins new totals. Finish and save opens the session details. Pauses and disconnections stop accumulation; reconnecting requires an explicit resume. Today's summary includes the current user's saved sessions and labels demo counts. Personal frequency/heart-rate hints require manually entered bounds and explicit activation. They neither change resistance nor recommend workouts.
 
 ### After a plan completes
 
-At the final target, recording and automatic resistance pause. Choose to finish and view details, or continue manually in the same record. Decision time is excluded. The original plan stays attached, and details separate planned and additional duration. The checkmark is centered beside the combined heading and subtitle.
+At the final target, recording and automatic resistance pause. Choose to finish and view details, or continue manually in the same record. Decision time is excluded. The original plan stays attached, and details separate planned and additional duration.
 
 A failed save preserves the paused record for retry; a pending completion choice survives app restart. Pausing recording does not stop the equipment motor.
 
@@ -89,7 +91,9 @@ Plan energy figures are only references. The 40-minute aerobic plan assumes 70 k
 
 ### Available metrics
 
-Display settings offers up to 12 workout-screen metrics, 2 compact-panel metrics and 4 expanded-panel metrics, saved separately for each machine type. Ellipticals offer common metrics, cadence, resistance, power, speed and available incline; rowers add rowing rate/count, force and pace; treadmills offer speed, incline, step rate and stride. Jump ropes and dumbbells have their own count/weight fields. Switching equipment restores its preferences; incompatible old choices are filtered.
+In Display settings, select and order up to 12 workout metrics per equipment type. The [Android floating panel](SCREENSHOTS.md#android) shows up to two readings in compact mode and six when expanded. [Picture in Picture on iOS](SCREENSHOTS.md#ios) has the same limits for Live and Expanded.
+
+Ellipticals offer common metrics, cadence, resistance, power, speed and available incline; rowers add rowing rate/count, force and pace; treadmills offer speed, incline, step rate and stride. Jump ropes and dumbbells have their own count/weight fields. Switching equipment restores its preferences; incompatible old choices are filtered.
 
 Availability depends on equipment data. `—` means unavailable; `≈` means estimated rather than directly measured.
 

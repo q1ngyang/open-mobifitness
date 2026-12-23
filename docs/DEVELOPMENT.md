@@ -2,7 +2,7 @@
 
 [文档目录](README.md) · [English](#english)
 
-## 构建
+## Android 构建与测试
 
 需要 JDK 21、Android SDK（platforms;android-37.0、build-tools;36.0.0）。项目使用 Gradle 9.3.1、AGP 9.1.1、Kotlin 2.2.10，最低 Android 10，目标 API 37。
 
@@ -53,9 +53,9 @@ adb shell am instrument -w -e class org.openmobifitness.app.V020BackgroundTest -
 
 `device` 生成未签名 Debug IPA，`ordinary` 构建并检查 Release 真机应用。正式包使用 `build/projects/open-mobifitness/xcode/DerivedData/$OPENMOBI_BATCH-ordinary/Build/Products/Release-iphoneos/OpenMOBI.app`。在外置盘新建空目录，复制为 `Payload/OpenMOBI.app`，仅对副本中的可执行文件运行 `xcrun strip -S`，核对架构、UUID 和依赖后压缩整个 Payload 目录。只在临时副本上检验可签性。核对四份安装包及其校验值，再发布。
 
-## 发行
+## 双端发行
 
-`app/build.gradle.kts` 定义版本。发行签名从环境读取 `OPENMOBI_KEYSTORE`、`OPENMOBI_STORE_PASSWORD`、`OPENMOBI_KEY_PASSWORD`，alias 为 `openmobi`。不提供时只生成未签名 release；CI 不生成替代发行密钥。
+在 `app/build.gradle.kts` 中设置 Android 版本，在 `ios/OpenMOBI.xcodeproj` 中设置 iOS 的 `MARKETING_VERSION` 和 `CURRENT_PROJECT_VERSION`。双端使用相同的公开版本号，各自维护构建号。Android 发行签名从环境读取 `OPENMOBI_KEYSTORE`、`OPENMOBI_STORE_PASSWORD`、`OPENMOBI_KEY_PASSWORD`，alias 为 `openmobi`。不提供时只生成未签名 release；CI 不生成替代发行密钥。
 
 ```sh
 ./tools/build.sh :app:assembleRelease :app:assembleDebug
@@ -77,11 +77,11 @@ adb shell am instrument -w -e class org.openmobifitness.app.V020BackgroundTest -
 - 面向用户的改动请同时写简体中文与英语，中文优先。应用资源还需同步其余四种语言。
 - 设备适配请附型号、脱敏数据结构和测试边界，不把演示数据当作实机证明。
 
-目录：`core` 为协议／训练／数据模型，`app/ble` 为蓝牙连接，`app/data` 为存储与更新，`app/service` 为前台服务和悬浮窗，`app/ui` 为 Compose 界面。
+`core` 包含共享协议与训练模型。Android 应用在 `app`，包含 Compose 界面、蓝牙服务和悬浮窗。iOS 应用在 `ios/OpenMOBI`，包含 SwiftUI 界面、Core Bluetooth 连接与系统画中画。`ios/Protocol` 提供共享协议框架。
 
 ## English
 
-### Build
+### Android build and tests
 
 Use JDK 21 and Android SDK packages `platforms;android-37.0` and `build-tools;36.0.0`. The project uses Gradle 9.3.1, AGP 9.1.1 and Kotlin 2.2.10, with minimum Android 10 and target API 37. The build/check commands above apply to both languages.
 
@@ -105,9 +105,9 @@ Run the commands in the iOS section above on a simulator without personal data. 
 
 `device` packages the unsigned Debug IPA. `ordinary` builds and checks Release for devices. Copy the Release-iphoneos app from the ordinary DerivedData directory to `Payload/OpenMOBI.app` in a fresh directory on the external volume. Run `xcrun strip -S` on the copied executable, compare its UUID, architecture and dependencies, then zip the Payload directory. Check signing on a disposable copy only.
 
-### Releases
+### Android and iOS releases
 
-Versions are defined in `app/build.gradle.kts`. Release signing reads `OPENMOBI_KEYSTORE`, `OPENMOBI_STORE_PASSWORD` and `OPENMOBI_KEY_PASSWORD`, using alias `openmobi`. Without them, release output is unsigned; CI never creates a replacement release key.
+Set the Android version in `app/build.gradle.kts` and the iOS `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios/OpenMOBI.xcodeproj`. Match the public version across platforms and track build numbers separately. Android release signing reads `OPENMOBI_KEYSTORE`, `OPENMOBI_STORE_PASSWORD` and `OPENMOBI_KEY_PASSWORD`, using alias `openmobi`. Without them, release output is unsigned; CI never creates a replacement release key.
 
 Verify upgrade data, identifiers, signing continuity, 16 KiB alignment and separation of demo features. Publish the regular and Debug APKs, two unsigned device IPAs and one SHA-256 manifest together. Preserve the original verified Debug files. Download and verify the public assets. See [v0.3.7 coverage](releases/v0.3.7.md#english).
 
@@ -125,9 +125,9 @@ Use the [reproducible oracle](../tools/protocol-oracle/README.md) and [verificat
 - User-facing information needs Simplified Chinese first and English support. App resource changes also need the other four languages.
 - Equipment support changes should identify the model, use sanitized data structures and state test limits. Simulated data is not hardware evidence.
 
-Code layout: `core` holds protocol/workout/data models; `app/ble` Bluetooth; `app/data` storage/updates; `app/service` foreground service/overlays; `app/ui` Compose screens.
+`core` holds shared protocols and training models. `app` contains Android Compose screens, Bluetooth services and floating panels. `ios/OpenMOBI` contains SwiftUI screens, Core Bluetooth and Picture in Picture. `ios/Protocol` provides the shared protocol framework.
 
-## v0.3.0 Debug 样例 / Demo history
+## Debug 演示与 Android 测试 / Debug demos and Android tests
 
 日常使用普通版，演示和测试使用 Debug 版；v0.3.0 检查范围见[版本验证](V030_VALIDATION.md)。个人测试必须沿用现有 Debug 密钥，不能把 CI 临时证书或卸载重装当作连续升级。保留原来的 `ANDROID_USER_HOME`／Debug keystore，安装前用 `apksigner verify --print-certs` 比较新旧 APK 的 SHA-256 证书指纹；v0.3.0 发行产物与 v0.2.0 Debug 指纹一致。手机上的实际证书仍以该设备安装包为准。发行密钥不可用时保留未签名 Release，不生成替代密钥。
 
@@ -137,7 +137,7 @@ Code layout: `core` holds protocol/workout/data models; `app/ble` Bluetooth; `ap
 4. 真实器材测试继续使用现有诊断流程：连接 → 仅控制观察数据与相邻档位反馈 → 短记录 → 暂停／继续 → 保存查看 → 换人 → 导出问题日志。Debug 的真实训练仍标为真实来源。首页今日统计包含当前用户已保存的记录，并标注其中的演示次数。
 5. 结束并断开 Debug，再回普通版。日常数据需要复制时，由普通版导出完整备份并手动导入 Debug；两版不自动同步。v0.3.0 备份不能交给旧版 App 导入。
 
-新测试：`V030UiTest` 检查身份确认、暂停锁定、删除勾选、方案草稿与响应式页面；`DebugDatasetTest`／`DebugSampleStoreTest` 检查覆盖矩阵、日期、幂等、回滚、清理和正式备份往返。矩阵参数示例：
+Android 的 `V030UiTest` 检查身份确认、暂停锁定、删除勾选、方案草稿与响应式页面；`DebugDatasetTest`／`DebugSampleStoreTest` 检查覆盖矩阵、日期、幂等、回滚、清理和正式备份往返。矩阵参数示例：
 
 ```sh
 adb shell am instrument -w -e class org.openmobifitness.app.V030UiTest#matrixScreens -e case tablet1280 -e expectedColumns 3 org.openmobifitness.app.debug.test/androidx.test.runner.AndroidJUnitRunner

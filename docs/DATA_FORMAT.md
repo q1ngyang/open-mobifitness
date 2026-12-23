@@ -4,6 +4,8 @@
 
 ## 普通用户怎么选？
 
+在 Android 和 iPhone 或 iPad 之间迁移时，请用「数据管理」导出并导入完整 ZIP。两端交换文件，应用各自保留本地数据库。导入后请在新设备上重新搜索器材。
+
 - **导出统计 CSV**：用 Excel 等软件阅读，一次运动一行，有日期、器材、时长、距离、热量、平均／峰值与数据来源。列名含单位，跟随 App 语言。导出当前筛选结果，或详情中的单次训练。
 - **导出完整备份**：换设备或重装时使用 ZIP，包含全部用户（含已移除）、头像、个人偏好、训练记录、采样和自定义方案；设备共用设置可选。
 - **原始 CSV**：供需要进一步分析或交换数据的人使用。统计 CSV 不能当作原始 CSV 导入。
@@ -24,7 +26,7 @@ UTF-8（导出含 BOM），逗号分隔，按 CSV 规则转义双引号，导出
 
 v8 ZIP 使用 `sessions/0.csv`、`samples/0.csv`、`workouts/0.csv` 等从 0 连续编号的 CSV 分块；各块使用上述相同表头及 CSV 版本。导出分页读取，导入先流式复制到应用私有暂存目录，用独立数据库完成校验，再以事务合并。文件路径只作白名单标识，不能指定解压目标。
 
-继续支持备份 v1–v7、会话 v1/v2/v4/v5/v6、采样 v1/v2/v3 和方案 v1。Room v9 从 v1–v8 迁移：旧方案和偏好进入稳定的原有用户，旧记录保持未分配。旧提示与目标桨频仅归档，不再驱动训练。用户偏好写入有持久日志，启动时幂等恢复。旧文件缺少 owner 字段不会清空本机已更正的归属。
+继续支持备份 v1–v7、会话 v1/v2/v4/v5/v6、采样 v1/v2/v3 和方案 v1。Android 的 Room v9 从 v1–v8 迁移。旧方案和偏好进入稳定的原有用户，旧记录保持未分配。旧提示与目标桨频仅归档，不再驱动训练。用户偏好写入有持久日志，启动时幂等恢复。旧文件缺少 owner 字段不会清空本机已更正的归属。
 
 `plan_completed_ms` 保存计划结束时的有效时长，不能大于 `elapsed_ms`；`completion_pending` 只允许用于有方案快照、尚未结束的 active 会话。继续运动后保留计划时长，但清除待选择标记。迁移旧记录时两字段默认为空／false。
 
@@ -87,6 +89,8 @@ schema,user_id,name,weight_kg,met,met_source,avatar,created_at,removed_at,delete
 
 ## English
 
+To transfer workouts between Android and an iPhone or iPad, export and import a full ZIP in Data management. Each app keeps its own local database. Scan for equipment again on the new device.
+
 ### Which export should I use?
 
 - **Export summary CSV:** for reading in a spreadsheet. One workout per row, including date, equipment, duration, distance, energy, averages/peaks and data sources. Localized headings include units. Exports the current filter or a single workout from its details.
@@ -109,7 +113,7 @@ UTF-8 with a BOM on export, comma-separated, CSV quote escaping, CRLF on export 
 
 Version 8 ZIPs use sequential chunks such as `sessions/0.csv`, `samples/0.csv` and `workouts/0.csv`, retaining the CSV schemas above. Export reads database pages; import streams to private temporary files and validates in a separate database before merging transactionally. Entry paths are allowlisted identifiers, never extraction destinations.
 
-Backups 1–7, sessions 1/2/4/5/6, samples 1/2/3 and workouts 1 remain readable. Room 9 migrates versions 1–8: old plans and personal settings move to a stable legacy profile; old sessions remain unassigned. Old hints are archived, not activated. Interrupted preference commits recover from a durable journal. A legacy file without ownership cannot erase a corrected local owner. The CSV headers above apply in every language.
+Backups 1–7, sessions 1/2/4/5/6, samples 1/2/3 and workouts 1 remain readable. On Android, Room 9 migrates versions 1–8. Old plans and personal settings move to a stable legacy profile; old sessions remain unassigned. Old hints are archived, not activated. Interrupted preference commits recover from a durable journal. A legacy file without ownership cannot erase a corrected local owner. The CSV headers above apply in every language.
 
 - Session IDs are UUIDs; start/end use ISO 8601 UTC and IANA time-zone names. Active duration excludes pauses. Distance/strokes are relative to this workout's active time.
 - Machines: ELLIPTICAL / BIKE / ROWER / TREADMILL / HEART / UNKNOWN / JUMP_ROPE / DUMBBELL. Protocols: V1 / V2 / FTMS / HUANTONG / DEMO / UNKNOWN.
@@ -143,4 +147,4 @@ Reports retain every applicable metric with valid data. Zero is valid where supp
 
 ### v0.3.4 completion metadata
 
-Session CSV schema 7 adds `plan_completed_ms` and `completion_pending`; older session schemas remain readable. Room schema 9 migrates existing databases, defaulting these fields to null/false. The plan duration cannot exceed active elapsed time. A pending choice requires an active session without an end timestamp and with a workout snapshot. Local pending completions reopen paused; imports clear the pending flag and interrupt active sessions. The ZIP container remains version 8.
+Session CSV schema 7 adds `plan_completed_ms` and `completion_pending`; older session schemas remain readable. On Android, Room schema 9 migrates existing databases, defaulting these fields to null/false. The plan duration cannot exceed active elapsed time. A pending choice requires an active session without an end timestamp and with a workout snapshot. Local pending completions reopen paused; imports clear the pending flag and interrupt active sessions. The ZIP container remains version 8.

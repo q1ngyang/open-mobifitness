@@ -4,7 +4,7 @@
 
 [简体中文](README.md) · English
 
-OpenMOBI is an independent app for Android, iPhone and iPad. Connect to Mobi fitness equipment over Bluetooth after the original services shut down, view live data and adjust resistance where supported. No account is required. Your workout history stays on your device.
+OpenMOBI is an independent offline training app for Android, iOS and iPadOS. Connect to Mobi fitness equipment over Bluetooth after the original services shut down, view live data and adjust resistance where supported. No account is required. Your workout history stays on your device.
 
 ## Download v0.3.7
 
@@ -13,30 +13,48 @@ OpenMOBI is an independent app for Android, iPhone and iPad. Connect to Mobi fit
 | Android | [Regular APK](https://github.com/q1ngyang/open-mobifitness/releases/download/v0.3.7/OpenMOBI-0.3.7.apk) | 64-bit Android 10 or later |
 | iPhone / iPad | [Regular IPA](https://github.com/q1ngyang/open-mobifitness/releases/download/v0.3.7/OpenMOBI-iOS-0.3.7-199-arm64-unsigned.ipa) | iOS / iPadOS 16 or later, arm64. [Verify, then sign locally](docs/INSTALL.md#english) |
 
-**This is the first public iOS release. Feedback is welcome.** Please include your device, OS and equipment models when reporting issues with connections, Picture in Picture or saved workouts. Signing and equipment compatibility on physical Apple devices still need verification.
+**First public iOS release. [Feedback is welcome](https://github.com/q1ngyang/open-mobifitness/issues/new/choose).** Please include your device, OS and equipment models when reporting issues with connections, Picture in Picture or saved workouts. Signing and equipment compatibility on physical Apple devices still need verification.
 
 Android improves discovery when Bluetooth advertisements arrive in parts, keeps names and equipment roles more consistent, and refines the floating panel, resistance messages and narrow layouts. Export a full backup before upgrading.
 
 [Release notes and test coverage](docs/releases/v0.3.7.md#english) · [Checksums](https://github.com/q1ngyang/open-mobifitness/releases/download/v0.3.7/SHA256SUMS.txt) · [All installers and older releases](https://github.com/q1ngyang/open-mobifitness/releases)
 
-Choose a filename without `debug` for everyday use. Debug builds offer opt-in demos and sample data, with separate storage. Both IPAs require your own signature.
+Choose a filename without `debug` for everyday use. Debug builds offer opt-in demos and sample data, with separate storage. Both IPAs require your own signature. To switch platforms, [transfer a full backup](docs/DATA_FORMAT.md#english) and scan for your equipment on the new device.
 
 Previous Android hardware reports include V1 MB-EP ellipticals and AT-R66146. Capabilities vary by device. Treadmill support is for recording only. OpenMOBI does not start the motor or control speed or incline. [Check device support](docs/COMPATIBILITY.md#english)
 
 ## What you can do
 
-- **Record when you want:** view readings and adjust resistance in control-only mode, then start recording when ready. Follow one of 70 built-in plans across four equipment types or create your own.
-- **Share equipment, keep personal history:** local profiles have photo avatars, separate records, plans and preferences, with identity confirmation before recording.
-- **Watch while you train:** use the interactive floating panel on Android. On iOS, choose Live or Expanded in Picture in Picture and restore the original workout.
-- **Set your own pace:** enter frequency or heart-rate ranges for optional hints. They never adjust resistance automatically.
-- **Keep your history:** today's totals, past workouts and details, plus readable CSV reports, full backups and settings transfer.
-- **Use your screen comfortably:** phone, tablet and foldable-window layouts, light/dark themes and six interface languages.
+- **Train freely or follow a plan.** Start in control-only mode to see readings and adjust resistance. Record when ready, pick one of 70 plans across four types of equipment or build your own.
+- **Share a device.** Each profile has its own avatar, history, plans and preferences. Confirm the active profile before recording.
+- **Watch while you train.** Change resistance or pause from the Android floating panel. On iPhone and iPad, choose Live or Expanded in Picture in Picture and restore the workout to use its controls.
+- **Set your pace.** Set optional cadence or heart-rate alerts. These hints never change resistance.
+- **Track progress.** See today’s totals, history and performance reports. Export CSV reports or a full backup.
+- **Choose your layout.** Use phones, tablets and foldable screens in light or dark mode, with six interface languages.
 
-## Screenshots
+## Workout screens
 
-<img src="docs/screenshots/v030-metric-units-tablet.png" alt="v0.3.0 tablet workout: progress, six readings and one row of resistance presets" width="1000">
+Adjust resistance on a phone in portrait or a tablet in landscape. The demo elliptical here has four custom quick levels, **4, 8, 12 and 18**. Tap Edit to choose presets within your machine’s range.
 
-Actual Android v0.3.0 capture with Debug demo data. [Phones, floating panels and more screenshots](docs/SCREENSHOTS.md)
+### Android
+
+<p>
+  <a href="docs/screenshots/v037-android-phone.png"><img src="docs/screenshots/v037-android-phone.png" alt="Android phone showing free training with quick levels 4, 8, 12 and 18" width="23%"></a>
+  <a href="docs/screenshots/v037-android-tablet.png"><img src="docs/screenshots/v037-android-tablet.png" alt="Android tablet showing plan progress, six live readings and resistance controls" width="72%"></a>
+</p>
+
+[See Android floating panels, performance reports and more](docs/SCREENSHOTS.md#android)
+
+### iOS and iPadOS
+
+<p>
+  <a href="docs/screenshots/v037-ios-iphone.png"><img src="docs/screenshots/v037-ios-iphone.png" alt="iPhone showing free training with quick levels 4, 8, 12 and 18" width="23%"></a>
+  <a href="docs/screenshots/v037-ios-ipad.png"><img src="docs/screenshots/v037-ios-ipad.png" alt="iPad showing plan progress, six live readings, resistance controls and the Picture in Picture button" width="72%"></a>
+</p>
+
+[See iOS Picture in Picture, performance reports and more](docs/SCREENSHOTS.md#ios)
+
+These v0.3.7 simulator screenshots use Debug demo data. Select any image to see it at full size.
 
 ## Bluetooth trouble? Please report it
 

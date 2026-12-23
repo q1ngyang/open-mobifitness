@@ -1,6 +1,6 @@
-# v0.3.0 内置训练方案与来源 / Built-in plans and sources
+# 内置训练方案与来源 / Built-in plans and sources
 
-本轮内置 70 个 OpenMOBI 原创、可复制编辑的方案：椭圆机 21、单车 21、划船机 14、跑步机 14。名称沿用已有热身、恢复、稳定、耐力、间歇、金字塔、递进、冷却等类别。不同器材使用不同目标，不能互相启动。既有方案 ID、收藏兼容；已保存记录按原始方案快照解释。
+Android、iPhone 和 iPad 均内置 70 套可复制编辑的 OpenMOBI 原创方案。其中包括椭圆机 21、单车 21、划船机 14、跑步机 14。名称沿用已有热身、恢复、稳定、耐力、间歇、金字塔、递进、冷却等类别。不同器材使用不同目标，不能互相启动。既有方案 ID、收藏兼容；已保存记录按原始方案快照解释。
 
 v0.3.1 将同类方案集中展示，组内按强度或时长递进，HIIT 按入门 20 分钟、递进 30 分钟、长间歇 40 分钟相邻排列。排序独立于训练编排，不改变各器材方案数量、ID、收藏、阶段或历史快照。
 
@@ -37,7 +37,7 @@ v0.3.1 将同类方案集中展示，组内按强度或时长递进，HIIT 按�
 
 ## English
 
-The library contains 70 original, editable OpenMOBI plans: 21 elliptical, 21 cycling, 14 rowing and 14 treadmill plans. Familiar warm-up, recovery, steady, endurance, interval, pyramid, progression and cooldown categories are retained. Existing IDs and favorites remain compatible; saved workouts use their original plan snapshots.
+Android, iPhone and iPad share the same 70 editable OpenMOBI plans. They include 21 elliptical, 21 cycling, 14 rowing and 14 treadmill plans. Familiar warm-up, recovery, steady, endurance, interval, pyramid, progression and cooldown categories are retained. Existing IDs and favorites remain compatible; saved workouts use their original plan snapshots.
 
 Version 0.3.1 groups related plans with increasing targets or durations, keeping the 20-, 30- and 40-minute HIIT variants adjacent. Presentation order is separate from workout authoring and does not change equipment-specific counts, IDs, favorites, stages or historical snapshots.
 

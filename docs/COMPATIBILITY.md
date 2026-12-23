@@ -4,7 +4,7 @@
 
 ## 安装要求
 
-Android 10 或以上，64 位设备（arm64；另提供 x86_64 以便模拟器测试）。界面支持简体中文、繁体中文、英语、日语、韩语、德语。
+Android 10 或以上，64 位设备（arm64；另提供 x86_64 以便模拟器测试）。Android、iOS 和 iPadOS 均支持简体中文、繁体中文、英语、日语、韩语、德语。
 
 iPhone 与 iPad 需要 iOS / iPadOS 16 及以上、arm64 和[本地自签](INSTALL.md)。iOS 首次公开发布，以下既有实机反馈来自 Android。iOS 已做协议回放及模拟器验证，真机蓝牙、锁屏持续采样和画中画仍需用户反馈。换平台后请重新搜索器材。
 
@@ -30,7 +30,7 @@ v0.3.7 会合并同一轮扫描中来自同一设备的名称和服务，减少�
 
 手机／平板横竖屏、深色模式和放大字体经过模拟器检查。折叠窗口经过布局测试，**尚未使用真实折叠屏设备验证**。不同厂商的后台限制也可能影响长时间悬浮训练。
 
-国际版 2.1.14 与中国版 4.5.16.1 的原始 DEX 差分回归、型号表和已知边界见[协议验证说明](PROTOCOL_VERIFICATION.md)。已完成 [v0.1.1 V1 椭圆机兼容性复核](V011_COMPATIBILITY_REVIEW.md)。本阶段按原 APK 对照和本地验证初步完成，无需提供其他型号实机作为完成条件；硬件证据限于已有 MB-EP 日志和 Issue #1 的 AT-R 反馈。
+国际版 2.1.14 与中国版 4.5.16.1 的原始 DEX 差分回归、型号表和已知边界见[协议验证说明](PROTOCOL_VERIFICATION.md)。已完成 [v0.1.1 V1 椭圆机兼容性复核](V011_COMPATIBILITY_REVIEW.md)。当前双端的模拟器与实机覆盖范围见 [v0.3.7 验证说明](releases/v0.3.7.md)。
 
 2026-10-18 的[补充审计](REA_AUDIT.md)发现了原有限定对照未覆盖的行为缺口。v0.3.4 已修复显式零档反馈及估算输入、逐指标过期、AT-R 转数累计等缺口，见[发布验证](V034_VALIDATION.md)。不能由“本地对照完成”推断任意型号、固件或档位范围均可完整使用。
 
@@ -56,7 +56,7 @@ v0.3.7 会合并同一轮扫描中来自同一设备的名称和服务，减少�
 
 ### Requirements
 
-Android 10 or later on a 64-bit device (arm64; x86_64 is also included for emulators). Interface languages: Simplified Chinese, Traditional Chinese, English, Japanese, Korean and German.
+Android 10 or later on a 64-bit device (arm64; x86_64 is also included for emulators). Both apps support Simplified Chinese, Traditional Chinese, English, Japanese, Korean and German.
 
 iPhone and iPad require iOS / iPadOS 16 or later, arm64 and [local signing](INSTALL.md#english). This is the first public iOS release. Existing physical device reports below are from Android. iOS has protocol replay and simulator coverage. We welcome feedback on physical Bluetooth links, sampling while locked and Picture in Picture. Scan again after switching platforms.
 
@@ -80,9 +80,9 @@ Version 0.3.7 combines names and services from the same device during one scan. 
 
 An elliptical does not require a separate heart-rate strap. Equipment-provided heart rate is labeled on its device card. A separate accessory appears only while connecting or connected.
 
-Phone/tablet orientations, dark mode and enlarged fonts have been checked in an emulator. Foldable-sized windows were tested, but **physical foldable devices have not been verified**. Manufacturer background restrictions may affect long floating workouts.
+Android and iOS simulator tests cover phone and tablet orientations, dark mode and enlarged fonts. Foldable-sized windows were tested, but **physical foldable devices have not been verified**. Manufacturer background restrictions may affect long floating workouts.
 
-See [protocol verification](PROTOCOL_VERIFICATION.md) for original-DEX comparisons, model tables and limits. The [v0.1.1 compatibility review](V011_COMPATIBILITY_REVIEW.md) adds a shipped-APK comparison and historical MB-EP replay. This phase is preliminarily complete under local/code acceptance; other-model hardware is not a dependency. Hardware evidence is limited to existing MB-EP captures and the AT-R report in Issue #1.
+See [protocol verification](PROTOCOL_VERIFICATION.md) for original-DEX comparisons, model tables and limits. The [v0.1.1 compatibility review](V011_COMPATIBILITY_REVIEW.md) adds a shipped-APK comparison and historical MB-EP replay. The [v0.3.7 release notes](releases/v0.3.7.md#english) distinguish simulator tests from hardware reports on both platforms.
 
 The [2026-10-18 follow-up audit](REA_AUDIT.md) found gaps outside those earlier comparisons. v0.3.4 fixes declared zero-level feedback/calculation, per-metric freshness and AT-R revolution totals; see [release validation](V034_VALIDATION.md). Local comparisons do not establish complete support for every model, firmware or range.
 

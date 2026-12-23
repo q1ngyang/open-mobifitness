@@ -74,8 +74,8 @@ body:
     id: attachments
     attributes:
       label: "5. 日志或截图 / Log or screenshots"
-      description: "拖入文件，或点附件按钮。日志可能含实时运动和心率读数，分享前请检查。不要上传完整运动备份、官方 APK 或个人信息。 / Drop files here or use the attachment button. Logs may contain live movement and heart-rate readings; review before sharing. No full workout backups, official APKs or personal details."
-      placeholder: "OpenMOBI-diagnostics.txt；界面问题请附截图 / For layout issues, attach a screenshot."
+      description: "拖入文件，或点附件按钮。日志可能含实时运动和心率读数，分享前请检查。请勿上传完整备份、签名材料、原厂安装包或个人信息。 / Drop files here or use the attachment button. Logs may contain live movement and heart-rate readings; review before sharing. Keep full backups, signing material, vendor installers and personal details private."
+      placeholder: "蓝牙问题请附脱敏的诊断 TXT，界面问题请附截图。 / Attach a redacted diagnostics TXT for Bluetooth issues or a screenshot for layout issues."
   - type: textarea
     id: extra
     attributes:
