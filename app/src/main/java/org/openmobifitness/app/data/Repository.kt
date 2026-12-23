@@ -159,9 +159,11 @@ class Repository(val context: Context) {
                 require(original?.status!="active") { "active_session" }
                 if(original==null) { dao.session(s.copy(status=if(s.status=="active") "interrupted" else s.status,completionPending=false).row()); count++ }
             }
-            val samples=dao.samples().map { it.model() }.associateBy { it.sessionId to it.elapsedMs }
+            // Probe the composite key inside this transaction. A small import must
+            // not materialize the entire history, even for a sessions-only CSV.
             incoming.samples.forEach { s ->
-                val original=samples[s.sessionId to s.elapsedMs]; require(original==null || original==s) { "sample_conflict" }
+                val original=dao.sampleAt(s.sessionId,s.elapsedMs)?.model()
+                require(original==null || original==s) { "sample_conflict" }
                 if(original==null) { dao.sample(s.row()); count++ }
             }
             val workouts=dao.workouts().associateBy { it.id }

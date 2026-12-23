@@ -90,8 +90,11 @@ private val lightColors=lightColorScheme(
                         Row(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             if(!rail) BrandMark(dark,Modifier.size(32.dp))
                             Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically) {
-                                BasicText("OpenMOBI",Modifier.weight(1f,false),style=MaterialTheme.typography.titleLarge.copy(color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.ExtraBold),maxLines=1,autoSize=TextAutoSize.StepBased(minFontSize=14.sp,maxFontSize=22.sp,stepSize=1.sp))
-                                if(contentWidth>=400.dp) BrandSignature(Modifier.padding(start=8.dp))
+                                val room=contentWidth/androidx.compose.ui.platform.LocalDensity.current.fontScale
+                                if(rail || room>=260.dp) {
+                                    BasicText("OpenMOBI",Modifier.weight(1f,false),style=MaterialTheme.typography.titleLarge.copy(color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.ExtraBold),maxLines=1,autoSize=TextAutoSize.StepBased(minFontSize=14.sp,maxFontSize=22.sp,stepSize=1.sp))
+                                    if(room>=400.dp) BrandSignature(Modifier.padding(start=8.dp))
+                                }
                             }
                             UserChip(controller) { controller.userPicker.value=true }
                         }
@@ -118,7 +121,7 @@ private val lightColors=lightColorScheme(
                         if(!rail) NavigationBar(containerColor=MaterialTheme.colorScheme.surface) {
                             labels.forEachIndexed { i,id -> NavigationBarItem(selected=page==i,onClick={ activity.page.value=i; if(i==0 && state.inUse) activity.focusTraining.value=true },icon={ Icon(icons[i],null) },label={
                                 BasicText(stringResource(id),style=LocalTextStyle.current.copy(color=LocalContentColor.current,textAlign=TextAlign.Center,letterSpacing=0.sp),maxLines=1,overflow=TextOverflow.Ellipsis,
-                                    autoSize=TextAutoSize.StepBased(minFontSize=8.sp,maxFontSize=12.sp,stepSize=1.sp))
+                                    autoSize=TextAutoSize.StepBased(minFontSize=if(contentWidth<320.dp) 7.sp else 8.sp,maxFontSize=12.sp,stepSize=1.sp))
                             }) }
                         }
                     }

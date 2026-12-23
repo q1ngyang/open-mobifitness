@@ -26,9 +26,17 @@ class DebugSampleStoreTest {
     }
     @After fun close() { repo.db.close() }
     @Test fun loadIsIdempotentRepairsOnlyMissingRowsAndBackupUsesFormalFormats()=runBlocking(Dispatchers.IO) {
-        assertEquals(780,store.load(names).sessions); val first=repo.db.records().session(DebugDataset.entries.first().id)!!.model(); val count=repo.db.records().sampleCount()
+        assertEquals(DebugSampleInfo(),store.info())
+        val loaded=store.load(names)
+        val records=repo.db.records().sessions()
+        assertEquals(4,loaded.profiles)
+        assertEquals(780,loaded.sessions)
+        assertEquals(records.minOf { it.startEpoch },loaded.from)
+        assertEquals(records.maxOf { Instant.parse(it.end).toEpochMilli() }+1,loaded.until)
+        val first=repo.db.records().session(DebugDataset.entries.first().id)!!.model(); val count=repo.db.records().sampleCount()
         repo.saveUser(repo.users.value.first().copy(name="Changed locally"))
         repo.deleteSession(DebugDataset.entries.last().id); anchor=anchor.plusSeconds(86400*40)
+        assertEquals(779,store.info().sessions)
         assertEquals(780,store.load(names).sessions); assertEquals(count,repo.db.records().sampleCount()); assertEquals(first,repo.history.session(first.id)); assertEquals("Changed locally",repo.users.value.first().name)
         val bytes=ByteArrayOutputStream(); BackupTransfer.export(repo,bytes,null)
         BackupTransfer.stage(context,repo,bytes.toByteArray().inputStream()).use { staged -> assertEquals(0L,staged.preview.conflicts); assertEquals(0L,BackupTransfer.restore(repo,staged,emptySet())) }
@@ -40,6 +48,7 @@ class DebugSampleStoreTest {
         try { store.load(names,beforeInsert={ if(it==5) error("injected") }); fail() } catch(_: IllegalStateException) { }
         assertEquals(0L,repo.db.records().sessionCount()); assertTrue(repo.db.records().users().isEmpty())
         val collision=Session(id=DebugDataset.entries[7].id,status="stopped",demo=false); repo.save(collision)
+        assertEquals(DebugSampleInfo(),store.info())
         try { store.load(names); fail() } catch(e: IllegalArgumentException) { assertEquals("debug_sample_conflict",e.message) }
         assertEquals(1L,repo.db.records().sessionCount()); assertTrue(repo.db.records().users().isEmpty()); assertEquals(collision,repo.history.session(collision.id))
     }
@@ -47,7 +56,9 @@ class DebugSampleStoreTest {
         store.load(names); val a=repo.users.value.first { it.id==DebugDataset.userIds[0] }; val b=repo.users.value.first { it.id==DebugDataset.userIds[1] }
         val real=Session(ownerUserId=a.id,startedUserId=a.id,startedUserName=a.name,identityVersion=1,status="stopped",demo=false)
         val other=real.copy(id=java.util.UUID.randomUUID().toString(),demo=true,protocol=Protocol.DEMO)
+        val builtIn=store.info()
         repo.save(real); repo.save(other)
+        assertEquals(builtIn,store.info())
         repo.removeUser(repo.removalPreview(b.id),false,false)
         repo.profilePreferences.select(DebugDataset.userIds[2])
         val preview=store.preview(); assertTrue(a.id in preview.keptUsers); assertFalse(b.id in preview.removeUsers)

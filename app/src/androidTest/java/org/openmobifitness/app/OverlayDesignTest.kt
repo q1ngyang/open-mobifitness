@@ -51,38 +51,57 @@ class OverlayDesignTest {
         instrumentation.uiAutomation.serviceInfo=info
         fun launch() { device.executeShellCommand("am start -W --activity-single-top --activity-clear-top -n ${context.packageName}/org.openmobifitness.app.MainActivity") }
         launch(); awaitState { foreground()!=null && c.state.value.ready }
+        c.prepareRecordingFixture()
         val activity=foreground()!!
         instrumentation.runOnMainSync {
             c.setTheme("light"); c.display.floating(true); c.display.automaticFloating(true)
             DisplayScope.entries.forEach { c.display.save(it,it.defaults) }
-            c.setDemo(true); c.select(Presets.all.first { it.id=="hiit40" }); activity.startTraining()
+            c.setDemo(true); c.select(recordingPlan("hiit40")); activity.startTraining()
         }
         awaitState { (c.state.value.session?.elapsedMs ?: 0)>1500 }
         instrumentation.runOnMainSync { c.pauseResume() }
         awaitState { c.state.value.paused }
         val id=c.state.value.session!!.id
         val held=c.state.value.session!!.elapsedMs
+        val originalLanguage=activity.currentLanguage()
         val originalWidth=device.displayWidth; val originalHeight=device.displayHeight
+        val originalRotation=device.displayRotation
         try {
             device.pressHome()
-            device.wait(Until.findObject(By.desc(context.getString(R.string.expand_panel))),30_000)!!.click()
+            device.wait(Until.findObject(By.desc(activity.getString(R.string.expand_panel))),30_000)!!.click()
+            assertTrue("Panel must expand before the first configuration change",
+                device.wait(Until.hasObject(By.desc(activity.getString(R.string.expanded_panel))),45_000))
             for(tag in listOf("zh-Hans","zh-Hant","en","ja","ko","de")) {
-                device.executeShellCommand("cmd locale set-app-locales ${context.packageName} --locales $tag")
+                if(android.os.Build.VERSION.SDK_INT>=33)
+                    device.executeShellCommand("cmd locale set-app-locales ${context.packageName} --locales $tag")
+                else instrumentation.runOnMainSync { activity.setLanguage(tag) }
                 val localized=context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) })
-                val panel=device.wait(Until.findObject(By.desc(localized.getString(R.string.expanded_panel))),30_000)
-                assertNotNull("Expanded panel survives locale change: $tag",panel)
+                val expected=localized.getString(R.string.expanded_panel)
+                val panel=device.wait(Until.findObject(By.desc(expected)),45_000)
+                val out=File(context.getExternalFilesDir(null),"screenshots").apply { mkdirs() }
+                device.dumpWindowHierarchy(File(out,"alpha5-locale-$tag.xml"))
+                if(panel==null) screenshot("alpha5-timeout-$tag")
+                assertNotNull("Expanded panel survives locale change: $tag ($expected)",panel)
                 for(label in listOf(R.string.resume,R.string.open_app,R.string.choose_metrics,R.string.collapse_panel,R.string.increase,R.string.decrease)) {
                     assertNotNull("Localized control is reachable: $tag $label",device.wait(Until.findObject(By.desc(localized.getString(label))),10_000))
                 }
                 screenshot("alpha5-locale-$tag",panel!!.visibleBounds)
                 assertEquals(id,c.state.value.session!!.id); assertEquals(held,c.state.value.session!!.elapsedMs)
             }
-            // Resize the active display while the actual window remains open, including a
-            // short landscape configuration. Unlike restarting a test this exercises Service
-            // onConfigurationChanged and window clamping with an existing workout.
+            // The API 29 phone launcher locks portrait. Keep the same service and
+            // overlay alive above a fullUser activity while rotating the display.
+            val launchResult=device.executeShellCommand("am start -W -n ${instrumentation.context.packageName}/${OverlayRotationActivity::class.java.name}")
+            assertFalse(launchResult,launchResult.contains("Error"))
             for((width,height) in listOf(originalHeight to originalWidth,originalWidth to originalHeight)) {
-                device.executeShellCommand("wm size ${width}x$height")
+                if (width==originalWidth) {
+                    when(originalRotation) {
+                        android.view.Surface.ROTATION_90 -> device.setOrientationLeft()
+                        android.view.Surface.ROTATION_270 -> device.setOrientationRight()
+                        else -> device.setOrientationNatural()
+                    }
+                } else if(originalRotation%2==0) device.setOrientationLeft() else device.setOrientationNatural()
                 awaitState { device.displayWidth==width && device.displayHeight==height }
+                device.waitForIdle(2000)
                 val local=context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.GERMAN) })
                 val panel=device.wait(Until.findObject(By.desc(local.getString(R.string.expanded_panel))),30_000)!!
                 for(label in listOf(R.string.resume,R.string.open_app,R.string.increase,R.string.decrease)) {
@@ -98,19 +117,19 @@ class OverlayDesignTest {
             // The picker Dialog owns window focus; the resumed Activity must retain its scope.
             awaitState { foreground()?.metricScope?.value==DisplayScope.EXPANDED }
             assertEquals(DisplayScope.EXPANDED,foreground()!!.metricScope.value)
-            assertNotNull(device.wait(Until.findObject(By.text(local.getString(R.string.metric_selection_help,4))),15_000))
+            assertNotNull(device.wait(Until.findObject(By.text(local.getString(R.string.metric_selection_help,DisplayScope.EXPANDED.limit))),15_000))
             device.findObject(By.text(local.getString(R.string.compact_panel))).click()
-            assertNotNull(device.wait(Until.findObject(By.text(local.getString(R.string.metric_selection_help,2))),15_000))
+            assertNotNull(device.wait(Until.findObject(By.text(local.getString(R.string.metric_selection_help,DisplayScope.COMPACT.limit))),15_000))
             device.findObject(By.text(local.getString(R.string.cancel))).click()
             awaitState { foreground()!!.metricScope.value==null }
             assertEquals(DisplayScope.COMPACT.defaults,c.display.selections.value.getValue(DisplayScope.COMPACT))
             assertEquals(id,c.state.value.session!!.id); assertTrue(c.state.value.paused)
         } finally {
-            device.executeShellCommand("wm size ${originalWidth}x$originalHeight")
+            device.unfreezeRotation()
             launch(); awaitState { foreground()!=null }
             instrumentation.runOnMainSync { c.finish() }
             awaitState { c.state.value.session==null }
-            val current=foreground(); instrumentation.runOnMainSync { current?.finish() }
+            val current=foreground(); instrumentation.runOnMainSync { current?.setLanguage(originalLanguage); current?.finish() }
         }
     }
 
@@ -125,11 +144,12 @@ class OverlayDesignTest {
         instrumentation.uiAutomation.serviceInfo=info
         fun launch() { device.executeShellCommand("am start -W --activity-single-top --activity-clear-top -n ${instrumentation.targetContext.packageName}/org.openmobifitness.app.MainActivity") }
         launch(); awaitState { foreground()!=null && c.state.value.ready }
+        c.prepareRecordingFixture()
         val activity=foreground()!!
         instrumentation.runOnMainSync {
             c.setTheme(args.getString("theme") ?: "light"); c.display.floating(true); c.display.automaticFloating(true)
             DisplayScope.entries.forEach { c.display.save(it,it.defaults) }
-            c.setDemo(true); c.select(Presets.all.first { it.id=="hiit40" }); activity.startTraining()
+            c.setDemo(true); c.select(recordingPlan("hiit40")); activity.startTraining()
         }
         awaitState { (c.state.value.session?.elapsedMs ?: 0)>1500 }
         val id=c.state.value.session!!.id
@@ -137,6 +157,19 @@ class OverlayDesignTest {
         val shrink=activity.getString(R.string.collapse_panel)
         val largeDescription=activity.getString(R.string.expanded_panel)
         fun panel()=device.wait(Until.findObject(By.desc(largeDescription)),30_000)!!.visibleBounds
+        fun compactBounds(): android.graphics.Rect {
+            // The 48 dp expand button and the whole compact window both expand on tap.
+            // Only the window owns the drag gesture.
+            // Android 10 may clip visibleBounds to the old window position.
+            val result=android.graphics.Rect()
+            awaitState {
+                val root=instrumentation.uiAutomation.windows.mapNotNull { it.root }
+                    .firstOrNull { it.contentDescription==expand }
+                root?.getBoundsInScreen(result)
+                root!=null && !result.isEmpty
+            }
+            return result
+        }
         try {
             instrumentation.runOnMainSync {
                 c.adjustTo(12.0)
@@ -145,7 +178,7 @@ class OverlayDesignTest {
             awaitState { c.state.value.metrics.resistance==12.0 && c.state.value.stage>0 }
             device.pressHome()
             assertNotNull(device.wait(Until.findObject(By.desc(expand)),30_000))
-            screenshot("$prefix-small",device.findObject(By.desc(expand)).visibleBounds)
+            screenshot("$prefix-small",compactBounds())
             device.findObject(By.desc(expand)).click()
             val large=panel()
             val increase=activity.getString(R.string.increase); val decrease=activity.getString(R.string.decrease)
@@ -191,22 +224,26 @@ class OverlayDesignTest {
             assertNotNull("Long elapsed time in expanded panel; state=${c.state.value.session?.elapsedMs}",longElapsed)
             assertEquals(large,panel())
             device.findObject(By.desc(shrink)).click()
-            val compact=device.wait(Until.findObject(By.desc(expand)),15_000)!!
-            val original=compact.visibleBounds
+            val original=compactBounds()
             assertNotNull("Long elapsed time in compact panel",device.wait(Until.findObject(By.text("99:59:59")),15_000))
             screenshot("$prefix-small-long",original)
-            val center=compact.visibleCenter
-            device.swipe(center.x,center.y,device.displayWidth-20,device.displayHeight-45,30)
+            device.drag(original.left+50,original.top+36,device.displayWidth-20,device.displayHeight-45,30)
             assertFalse("Dragging must not expand the panel",device.hasObject(By.desc(activity.getString(R.string.open_app))))
-            val moved=device.wait(Until.findObject(By.desc(expand)),15_000)!!.visibleBounds
+            device.waitForIdle(3000)
+            val moved=compactBounds()
+            assertTrue("Drag reaches the bottom right corner: $moved",
+                moved.right>device.displayWidth*0.9 && moved.bottom>device.displayHeight*0.9)
             // Accessibility bounds can round a translated window by one physical pixel.
             assertTrue(kotlin.math.abs(original.width()-moved.width())<=1)
             assertTrue(kotlin.math.abs(original.height()-moved.height())<=1)
             assertTrue(moved.right<=device.displayWidth && moved.bottom<=device.displayHeight)
-            device.findObject(By.desc(expand)).click()
+            screenshot("$prefix-dragged",moved)
+            device.click(moved.centerX(),moved.centerY())
+            awaitState { device.hasObject(By.desc(largeDescription)) }
+            device.waitForIdle(3000)
             val anchored=panel()
-            assertTrue("The right edge stays anchored on expansion",kotlin.math.abs(moved.right-anchored.right)<=2)
-            assertTrue("The bottom edge stays anchored on expansion",kotlin.math.abs(moved.bottom-anchored.bottom)<=2)
+            assertTrue("The right edge stays anchored on expansion $moved -> $anchored",kotlin.math.abs(moved.right-anchored.right)<=2)
+            assertTrue("The bottom edge stays anchored on expansion $moved -> $anchored",kotlin.math.abs(moved.bottom-anchored.bottom)<=2)
             screenshot("$prefix-corner")
             device.findObject(By.desc(activity.getString(R.string.open_app))).click()
             awaitState { foreground()?.hasWindowFocus()==true }

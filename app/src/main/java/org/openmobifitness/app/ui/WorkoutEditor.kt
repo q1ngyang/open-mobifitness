@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -29,6 +30,7 @@ import org.openmobifitness.app.*
 import org.openmobifitness.app.R
 import org.openmobifitness.app.data.*
 import org.openmobifitness.core.*
+import org.openmobifitness.app.service.WorkoutService
 import java.util.UUID
 
 internal fun stageKindLabel(kind: StageKind)=when(kind) { StageKind.WARMUP -> R.string.warmup; StageKind.TRAINING -> R.string.stage_training; StageKind.RECOVERY -> R.string.recovery; StageKind.COOLDOWN -> R.string.cooldown }
@@ -38,17 +40,41 @@ internal fun frequencyUnit(machine: Machine)=if(machine in setOf(Machine.ROWER,M
 
 @Composable internal fun PlanPage(title: String,onBack: ()->Unit,footer: @Composable ()->Unit,content: @Composable ColumnScope.()->Unit) {
     Dialog(onDismissRequest=onBack,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
+        val view=androidx.compose.ui.platform.LocalView.current
+        val lightSurface=MaterialTheme.colorScheme.background.luminance()>0.5f
+        SideEffect {
+            (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
+                androidx.core.view.WindowCompat.getInsetsController(window,view).apply {
+                    isAppearanceLightStatusBars=lightSurface
+                    isAppearanceLightNavigationBars=lightSurface
+                }
+            }
+        }
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
-            BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+            // Select the scroll container from the window, before IME insets.
+            // Replacing a focused text field on keyboard resize loses its focus.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 val compact=maxHeight<420.dp || LocalDensity.current.fontScale>=1.6f
+                val page=Modifier.safeDrawingPadding().imePadding()
                 val heading: @Composable ()->Unit = { Row(verticalAlignment=Alignment.CenterVertically) {
                     IconButton(onClick=onBack,modifier=Modifier.testTag("editor-back")) { Icon(Icons.Default.ArrowBack,stringResource(R.string.back)) }
                     Text(title,Modifier.weight(1f),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                 } }
-                if(compact) Column(Modifier.widthIn(max=1000.dp).fillMaxWidth().align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { heading(); content(); footer() }
-                else Column(Modifier.widthIn(max=1100.dp).fillMaxSize().align(Alignment.TopCenter).padding(horizontal=20.dp,vertical=12.dp)) {
+                if(compact && maxHeight>=600.dp) {
+                    Column(page.widthIn(max=1000.dp).fillMaxSize().align(Alignment.TopCenter).padding(horizontal=16.dp)) {
+                        heading()
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                            content()
+                            footer()
+                        }
+                    }
+                }
+                else if(compact) Column(page.widthIn(max=1000.dp).fillMaxWidth().align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { heading(); content(); footer() }
+                else Column(page.widthIn(max=1100.dp).fillMaxSize().align(Alignment.TopCenter).padding(horizontal=20.dp,vertical=12.dp)) {
                     heading()
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(20.dp),content=content)
+                    HorizontalDivider()
+                    Spacer(Modifier.height(10.dp))
                     footer()
                 }
             }
@@ -109,7 +135,8 @@ private fun fieldNumber(n: Double?)=n?.let { java.math.BigDecimal.valueOf(it).st
                 TextButton(onClick=::close,enabled=!busy) { Text(stringResource(R.string.cancel)) }
                 Button(enabled=!busy && ownerId==user?.id,onClick={
                     error=null
-                    val result=runCatching { draft.copy(title=title.trim(),hints=hints(),machine=machine,ownerUserId=ownerId,legacyUnclassified=false).also(WorkoutPolicy::validate) }.getOrElse { error=R.string.invalid_input; return@Button }
+                    val ranges=runCatching { hints() }.getOrElse { error=R.string.invalid_hint_bounds; return@Button }
+                    val result=runCatching { draft.copy(title=title.trim(),hints=ranges,machine=machine,ownerUserId=ownerId,legacyUnclassified=false).also(WorkoutPolicy::validate) }.getOrElse { error=R.string.invalid_input; return@Button }
                     busy=true
                     c.scope.launch {
                         runCatching { c.idleOperation { check(c.currentUser.value?.id==ownerId) { "stale_user" }; c.repo.saveWorkout(result) } }
@@ -177,9 +204,17 @@ private fun fieldNumber(n: Double?)=n?.let { java.math.BigDecimal.valueOf(it).st
     } },confirmButton={ TextButton(onClick={ fOn=legacy.frequency.enabled; fLower=fieldNumber(legacy.frequency.lower); fUpper=fieldNumber(legacy.frequency.upper); hOn=legacy.heart.enabled; hLower=fieldNumber(legacy.heart.lower); hUpper=fieldNumber(legacy.heart.upper); sound=legacy.sound; vibration=legacy.vibration; importHints=false }) { Text(stringResource(R.string.confirm)) } },dismissButton={ TextButton(onClick={ importHints=false }) { Text(stringResource(R.string.cancel)) } })
 }
 
-@Composable internal fun stepDescription(step: Step): String {
+@Composable internal fun stepDescription(step: Step, range: ResistanceRange? = null): String {
     val context=LocalContext.current
-    return when(step.condition) { Condition.TIME -> context.minutesSeconds((step.target*1000).toLong()); Condition.DISTANCE -> "${fieldNumber(step.target)} m"; Condition.STROKES -> "${fieldNumber(step.target)} ${stringResource(R.string.strokes)}" } + (step.resistancePercent?.let { " · $it%" } ?: "")
+    val duration = when(step.condition) {
+        Condition.TIME -> context.minutesSeconds((step.target*1000).toLong())
+        Condition.DISTANCE -> "${fieldNumber(step.target)} m"
+        Condition.STROKES -> "${fieldNumber(step.target)} ${stringResource(R.string.strokes)}"
+    }
+    val percent = step.resistancePercent ?: return duration
+    if (range == null) return "$duration · $percent%"
+    val level = range.percent(percent)
+    return duration + " · " + stringResource(R.string.stage_level, WorkoutService.number(level), percent)
 }
 @Composable internal fun DiscardDialog(onKeep: ()->Unit,onDiscard: ()->Unit) { AlertDialog(onDismissRequest=onKeep,title={ Text(stringResource(R.string.plan_unsaved)) },confirmButton={ TextButton(onClick=onDiscard) { Text(stringResource(R.string.plan_discard)) } },dismissButton={ TextButton(onClick=onKeep) { Text(stringResource(R.string.plan_keep_editing)) } }) }
 internal fun archivedHints(text: String,machine: Machine): WorkoutHints? = runCatching {

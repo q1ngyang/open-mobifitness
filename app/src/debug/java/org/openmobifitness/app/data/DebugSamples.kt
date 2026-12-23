@@ -1,6 +1,7 @@
 package org.openmobifitness.app.data
 
 import android.content.Context
+import androidx.sqlite.db.SimpleSQLiteQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
@@ -48,8 +49,25 @@ internal class DebugSampleStore(private val repo: Repository,private val now: ()
     private fun write(state: JSONObject) { state.put("version",DebugDataset.VERSION); check(prefs.edit().putString("state",state.toString()).commit()) { "debug_state_write" } }
     fun info(): DebugSampleInfo {
         read()
-        val rows=DebugDataset.sessionIds.mapNotNull(dao::session).filter { it.demo }
-        return DebugSampleInfo(DebugDataset.userIds.count { dao.user(it)!=null },rows.size,rows.minOfOrNull { it.startEpoch } ?: 0,rows.maxOfOrNull { Instant.parse(it.end).toEpochMilli()+1 } ?: 0)
+        val profiles = DebugDataset.userIds.count { dao.user(it) != null }
+        // The 780 built-in IDs fit in one query. Other demo workouts must not
+        // contribute to this count or the date range for "View samples".
+        val ids = DebugDataset.sessionIds
+        val slots = ids.joinToString(",") { "?" }
+        val query = SimpleSQLiteQuery(
+            "SELECT startEpoch, [end] FROM sessions WHERE demo=1 AND id IN ($slots)",
+            ids.toTypedArray()
+        )
+        return repo.db.query(query).use { rows ->
+            if (!rows.moveToFirst()) return@use DebugSampleInfo(profiles = profiles)
+            var from = Long.MAX_VALUE
+            var until = Long.MIN_VALUE
+            do {
+                from = minOf(from, rows.getLong(0))
+                until = maxOf(until, Instant.parse(rows.getString(1)).toEpochMilli() + 1)
+            } while (rows.moveToNext())
+            DebugSampleInfo(profiles, rows.count, from, until)
+        }
     }
     fun load(names: List<String>,progress: (Int)->Unit={},beforeInsert: (Int)->Unit={}): DebugSampleInfo {
         require(names.size==4)

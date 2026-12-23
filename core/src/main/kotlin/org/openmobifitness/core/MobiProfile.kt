@@ -46,7 +46,7 @@ object MobiProfiles {
             12 -> mapOf(0 to "powered-climber",1 to "unpowered-treadmill",17 to "Yiwei",18 to "MTH0202_5",19 to "MTH0201",20 to "MTH0203",21 to "incline-treadmill")[subtype]
             16 -> mapOf(1 to "jump-rope",2 to "dumbbell")[subtype]
             else -> null
-        } ?: "%02X%02X".format(kind,subtype)
+        } ?: listOf(kind,subtype).joinToString("") { it.toString(16).uppercase().padStart(2,'0') }
         return MobiProfile(machine(kind,subtype),kind,subtype,name,mode,
             if(kind in 10..11 && (mode!=0 || subtype==1)) ResistanceRange(1.0,maximum.toDouble()) else null)
     }

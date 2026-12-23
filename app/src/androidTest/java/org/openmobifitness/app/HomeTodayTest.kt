@@ -29,6 +29,9 @@ class HomeTodayTest {
         File(dir,"$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG,100,it) }; bitmap.recycle()
     }
     private fun totals(expected: List<String>) {
+        if (compose.onAllNodesWithTag("expand-today").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("expand-today").performScrollTo().performClick()
+        }
         try { compose.waitUntil(30000) {
             expected.indices.all { i -> compose.onAllNodes(hasTestTag("today-value-$i") and hasText(expected[i]),useUnmergedTree=true).fetchSemanticsNodes().isNotEmpty() }
         } } catch(error: Throwable) {

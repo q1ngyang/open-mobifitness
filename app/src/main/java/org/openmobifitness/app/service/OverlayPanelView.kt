@@ -40,6 +40,10 @@ internal class OverlayPanelView(context: Context,val expanded: Boolean,dark: Boo
     val dragHandle: View
     private val statusLabel=text(10,8)
     private val userName=text(11,9)
+    private val modeLabel=text(11,9,bold=true).apply {
+        setTextColor(palette.primary)
+        visibility=GONE
+    }
     private val recordingState=text(10,8)
     private val metricRows=mutableListOf<View>()
     private val metricDividers=mutableListOf<Pair<Int,View>>()
@@ -75,7 +79,12 @@ internal class OverlayPanelView(context: Context,val expanded: Boolean,dark: Boo
             // The wordmark is a bounded brand asset; reserve room for its full name.
             setAutoSizeTextTypeUniformWithConfiguration(if(largeFont) 12 else 10,if(largeFont) 16 else 12,1,TypedValue.COMPLEX_UNIT_DIP)
         },LayoutParams(0,MATCH,1f).apply { marginStart=dp(5) })
-        header.addView(brand,LayoutParams(dp(if(largeFont) 110 else 94),MATCH))
+        val identity=LinearLayout(context).apply {
+            orientation=VERTICAL
+            addView(brand,LayoutParams(MATCH,0,1f))
+            addView(modeLabel,LayoutParams(MATCH,0,1f))
+        }
+        header.addView(identity,LayoutParams(dp(if(largeFont) 110 else 94),MATCH))
         userName.gravity=Gravity.END or Gravity.CENTER_VERTICAL
         header.addView(userName,LayoutParams(0,MATCH,1f).apply { marginStart=dp(3) })
         dragHandle=brand
@@ -190,6 +199,14 @@ internal class OverlayPanelView(context: Context,val expanded: Boolean,dark: Boo
         }
         metricDividers.forEach { (start,line) -> line.visibility=if(model.readings.size>start+1) VISIBLE else GONE }
         userName.text=model.userName
+        val mode=when {
+            model.status==OverlayStatus.DEMO && (!expanded || model.controlOnly || model.completionPending) ->
+                if(model.paused && !model.controlOnly && !model.completionPending) model.statusText else context.getString(R.string.demo)
+            !expanded && model.paused && model.status!=OverlayStatus.DISCONNECTED -> context.getString(R.string.paused)
+            else -> ""
+        }
+        modeLabel.text=mode
+        modeLabel.visibility=if(mode.isEmpty()) GONE else VISIBLE
         metricRows.forEachIndexed { index,row ->
             row.visibility=if(model.readings.size>index*2) VISIBLE else GONE
             separators[index].visibility=row.visibility

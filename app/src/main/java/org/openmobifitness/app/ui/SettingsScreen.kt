@@ -61,7 +61,7 @@ import org.openmobifitness.core.*
                             SettingsRow(Icons.Default.List,stringResource(R.string.display_settings),stringResource(R.string.display_settings_summary),"setting-display",symbol=R.drawable.ic_display) { activity.settingsSection.value="display" }
                             SettingsRow(Icons.Default.Home,stringResource(R.string.floating_settings),stringResource(if(!floating) R.string.disabled else if(automatic) R.string.auto_floating else R.string.enabled),"setting-floating",symbol=R.drawable.ic_float) { activity.settingsSection.value="floating" }
                         }
-                        SettingsGroup(stringResource(R.string.user_manage)) {
+                        SettingsGroup("") {
                             SettingsRow(Icons.Default.Person,stringResource(R.string.user_manage),tag="setting-users") { activity.settingsSection.value="users" }
                             SettingsRow(Icons.Default.Lock,stringResource(R.string.user_identity_policy),stringResource(when(policy) { IdentityPolicy.EACH_RECORDING -> R.string.user_policy_recording; IdentityPolicy.STARTUP -> R.string.user_policy_startup; IdentityPolicy.REMEMBER -> R.string.user_policy_remember })) { dialog="identity" }
                         }
@@ -87,7 +87,7 @@ import org.openmobifitness.core.*
                     "users"->UserManagement(c)
                     "diagnostics"->DiagnosticsSettings(activity,c)
                     "about"->AboutSettings(activity,c)
-                    "floating"->SettingsGroup(stringResource(R.string.floating_settings)) {
+                    "floating"->SettingsGroup("") {
                         ToggleRow(stringResource(R.string.floating_enabled),floating,c.display::floating)
                         ToggleRow(stringResource(R.string.auto_floating),automatic,c.display::automaticFloating,enabled=floating)
                         HelpText(stringResource(R.string.auto_floating_help))
@@ -98,7 +98,7 @@ import org.openmobifitness.core.*
                         val allowed by activity.overlayAllowed
                         if(floating && !allowed) OutlinedButton(onClick=activity::requestOverlayPermission,modifier=Modifier.padding(16.dp)) { Text(stringResource(R.string.allow_overlay)) }
                     }
-                    "display"->SettingsGroup(stringResource(R.string.display_settings)) {
+                    "display"->SettingsGroup("") {
                         HelpText(stringResource(R.string.display_settings_help))
                         listOf(DisplayScope.TRAINING to R.string.training_screen,DisplayScope.COMPACT to R.string.compact_panel,DisplayScope.EXPANDED to R.string.expanded_panel).forEach { (scope,label) -> SettingsRow(Icons.Default.List,stringResource(label)) { activity.metricScope.value=scope } }
                     }
@@ -124,11 +124,15 @@ import org.openmobifitness.core.*
     },confirmButton={ TextButton(onClick={ dialog="" }) { Text(stringResource(R.string.close)) } })
 }
 
+@Composable private fun compactSettings() =
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp /
+        androidx.compose.ui.platform.LocalDensity.current.fontScale < 210f
+
 @Composable internal fun PageTitle(title: String,onBack: (() -> Unit)?=null) {
     val short=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<480
     Row(Modifier.fillMaxWidth().heightIn(min=if(short) 48.dp else 56.dp),verticalAlignment=Alignment.CenterVertically) {
         if(onBack!=null) IconButton(onClick=onBack,modifier=Modifier.testTag("page-back")) { Icon(Icons.Default.ArrowBack,stringResource(R.string.back)) }
-        Text(title,style=if(short) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+        Text(title,style=if(compactSettings()) MaterialTheme.typography.titleMedium else if(short) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
     }
 }
 @Composable internal fun SettingsGroup(title: String,content: @Composable ColumnScope.()->Unit) {
@@ -138,10 +142,14 @@ import org.openmobifitness.core.*
     }
 }
 @Composable internal fun SettingsRow(icon: ImageVector,title: String,subtitle: String?=null,tag: String="",inlineValue: Boolean=false,symbol: Int?=null,onClick: ()->Unit) {
-    Row(Modifier.fillMaxWidth().testTag(tag).clickable(onClick=onClick).heightIn(min=52.dp).padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-        if(symbol==null) Icon(icon,null,Modifier.size(22.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant) else Icon(androidx.compose.ui.res.painterResource(symbol),null,Modifier.size(22.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(title,style=MaterialTheme.typography.bodyLarge,fontWeight=FontWeight.Medium); if(!inlineValue) subtitle?.let { Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
-        if(inlineValue && subtitle!=null) Text(subtitle,Modifier.widthIn(max=130.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    val compact=compactSettings()
+    val inline=inlineValue && !compact
+    Row(Modifier.fillMaxWidth().testTag(tag).clickable(onClick=onClick).heightIn(min=52.dp).padding(horizontal=if(compact) 10.dp else 16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(compact) 6.dp else 14.dp)) {
+        if(!compact) {
+            if(symbol==null) Icon(icon,null,Modifier.size(22.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant) else Icon(androidx.compose.ui.res.painterResource(symbol),null,Modifier.size(22.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(title,style=MaterialTheme.typography.bodyLarge,fontWeight=FontWeight.Medium); if(!inline) subtitle?.let { Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant) } }
+        if(inline && subtitle!=null) Text(subtitle,Modifier.widthIn(max=130.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Icon(Icons.Default.KeyboardArrowRight,null,Modifier.size(20.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -160,7 +168,7 @@ import org.openmobifitness.core.*
     var technical by rememberSaveable { mutableStateOf(false) }
     var clear by rememberSaveable { mutableStateOf(false) }
     val scope=rememberCoroutineScope()
-    SettingsGroup(stringResource(R.string.diagnostics)) {
+    SettingsGroup("") {
         HelpText(stringResource(R.string.hardware_validation))
         ToggleRow(stringResource(R.string.packet_logging),packets,c.display::packetLogs)
         HelpText(stringResource(R.string.diagnostic_help))
@@ -171,7 +179,7 @@ import org.openmobifitness.core.*
         OutlinedButton(onClick=activity::feedback,modifier=Modifier.fillMaxWidth()) { Text(stringResource(R.string.feedback)) }
     }
     Text(stringResource(R.string.log_retention),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    SettingsGroup(stringResource(R.string.connection_details)) {
+    SettingsGroup("") {
         SettingsRow(Icons.Default.Info,stringResource(R.string.connection_details),"${link.protocol} · ${stringResource(connectionStatus(link))}") { technical=!technical }
         if(technical) {
             HelpText(stringResource(R.string.packet_counts,link.receivedPackets,link.parsedPackets))

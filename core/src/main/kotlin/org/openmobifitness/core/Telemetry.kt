@@ -1,49 +1,5 @@
 package org.openmobifitness.core
 
-/** All selectable fields in the two original apps, plus useful derived summaries. */
-enum class MetricId {
-    TIME, DISTANCE, CALORIES, HEART, SPEED, RESISTANCE, CADENCE, STROKE_RATE, STROKES,
-    FORCE, INCLINE, STEP_RATE, STRIDE, TARGET_CADENCE, POWER, PACE, AVERAGE_SPEED,
-    JUMPS, JUMP_RATE, CONTINUOUS_JUMPS, JUMP_INTERRUPTS, REPETITIONS, LOAD
-}
-
-object Estimates {
-    /** International 2.1.14's type-0 model, with the 0B11 elliptical correction.
-     * Callers supply device cadence and the vendor's calculation resistance level.
-     * This is a legacy model estimate, not measured mechanical power.
-     */
-    fun legacyPower(cadence: Double?, resistance: Double?, range: ResistanceRange?, magneticElliptical: Boolean,truncate: Boolean=true): Double? {
-        if(cadence==null || !cadence.isFinite() || cadence !in 0.0..300.0 || resistance==null || range==null || !range.contains(resistance)) return null
-        if(cadence==0.0) return 0.0
-        val x=kotlin.math.exp(cadence/100)
-        val y=kotlin.math.exp(resistance*32/range.max.coerceAtLeast(1.0)/10)
-        val watts=(39.94501450202982-67.52588516*x-39.15593086*y+27.55487038*x*x+38.79652081*x*y-0.30231185*y*y).coerceAtLeast(0.0)
-        // The original display truncates to integer watts after the subtype multiplier.
-        val corrected=watts*if(magneticElliptical) 1.5 else 1.0
-        return if(truncate) corrected.toInt().toDouble() else corrected
-    }
-    // Legacy apps use this virtual speed conversion; it is not physical travel distance.
-    fun legacySpeed(cadence: Double?, machine: Machine): Double? {
-        if(cadence==null || !cadence.isFinite() || cadence !in 0.0..300.0) return null
-        return when(machine) {
-            Machine.ELLIPTICAL -> cadence/2.68/4/3.6
-            Machine.BIKE -> cadence/2.68/3.6
-            else -> null
-        }
-    }
-    // Gross energy estimate: MET × 3.5 × body mass / 200 kcal per minute.
-    fun kcal(met: Double,weightKg: Double,milliseconds: Long): Double {
-        require(met in 1.0..20.0 && weightKg in 20.0..300.0 && milliseconds>=0)
-        return met*3.5*weightKg/200*milliseconds/60000
-    }
-    /** International type-0 energy rate. Uses unrounded model watts, as the original app does.
-     * This reproduces the vendor estimate, not a calibrated physiological measurement. */
-    fun legacyKcal(watts: Double,weightKg: Double,milliseconds: Long): Double {
-        require(watts.isFinite() && watts>=0 && weightKg in 20.0..300.0 && milliseconds>=0)
-        return if(watts==0.0) 0.0 else (weightKg/3600.0+watts/1000.0)*milliseconds/1000.0
-    }
-}
-
 /** Session-relative counters. Device resets, pauses and reconnects never add offline movement. */
 class TelemetryTotals(initial: Metrics = Metrics()) {
     var distanceM: Double? = null; private set

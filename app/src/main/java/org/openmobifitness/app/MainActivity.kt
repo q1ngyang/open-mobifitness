@@ -73,7 +73,17 @@ class MainActivity : ComponentActivity() {
             } catch(e: Exception) { controller.error(R.string.io_failed) }
         }
     }
-    override fun attachBaseContext(newBase: Context) { super.attachBaseContext(newBase.localized()) }
+    private var attachedLanguage = ""
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.localized())
+        if (Build.VERSION.SDK_INT < 33) {
+            attachedLanguage = newBase.getSharedPreferences("preferences",Context.MODE_PRIVATE).getString("language","").orEmpty()
+        }
+    }
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT < 33 && attachedLanguage != currentLanguage()) recreate()
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge()
         exportKind=savedInstanceState?.getString("exportKind") ?: "sessions"
@@ -184,7 +194,10 @@ class MainActivity : ComponentActivity() {
     fun setLanguage(tag: String) {
         controller.prefs.edit().putString("language",tag).apply()
         if(Build.VERSION.SDK_INT>=33) getSystemService(android.app.LocaleManager::class.java).applicationLocales=android.os.LocaleList.forLanguageTags(tag)
-        else recreate()
+        else if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) && attachedLanguage != tag) {
+            // Recreating a stopped activity can briefly resume it and collapse the overlay.
+            recreate()
+        }
     }
     fun export(kind: String,sessionId: String?=null,query: HistoryQuery=HistoryQuery(owner=controller.historyOwner())) { if(kind=="backup" && controller.state.value.session!=null) { controller.error(R.string.backup_active); return }; externalNavigation=true; exportKind=kind; exportSessionId=sessionId; reportQuery=query.frozen(controller.repo.users.value); exportUnits=controller.imperial.value; exportLocale=resources.configuration.locales.toLanguageTags(); exportOwnerId=controller.currentUser.value?.id; exportLauncher.launch("OpenMOBI-$kind.${if(kind=="backup") "zip" else if(kind=="diagnostics") "txt" else "csv"}") }
     fun exportReport(query: HistoryQuery=HistoryQuery(),sessionId: String?=null) { export("report",sessionId,query) }

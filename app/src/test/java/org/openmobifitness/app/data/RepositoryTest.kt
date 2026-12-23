@@ -50,6 +50,21 @@ class RepositoryTest {
         catch(expected: IllegalArgumentException) { }
         assertEquals(listOf(existing),repo.archive().sessions)
     }
+    @Test fun sampleConflictRollsBackIncludingEarlierRowsInSameBatch() = runBlocking {
+        val session=Session(elapsedMs=2000,status="completed")
+        val first=Sample(session.id,1000,Metrics(resistance=0.0))
+        val last=Sample(session.id,2000,Metrics(resistance=5.0))
+        repo.save(session,last)
+        for (conflict in listOf(first,last)) {
+            try {
+                repo.importArchive(Archive(samples=listOf(first,conflict.copy(metrics=Metrics(resistance=9.0)))))
+                fail("Conflict must abort")
+            } catch (e: IllegalArgumentException) { assertEquals("sample_conflict",e.message) }
+            assertEquals(listOf(last),repo.archive(session.id).samples)
+        }
+        assertEquals(1,repo.importArchive(Archive(samples=listOf(first,first,last))))
+        assertEquals(listOf(first,last),repo.archive(session.id).samples)
+    }
     @Test fun processRestartRecoversWithoutResuming() = runBlocking {
         val active=Session(elapsedMs=4000)
         repo.save(active,Sample(active.id,4000,Metrics(resistance=4.0)))

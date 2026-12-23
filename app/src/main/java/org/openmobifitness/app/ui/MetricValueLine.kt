@@ -74,11 +74,25 @@ import androidx.compose.ui.unit.sp
         val fit = remember(numberSample, unitSample, available, gapPx, numberStyle, unitStyle, measurer) {
             // Fit against the reserved sample, never the instantaneous reading.
             // Keep units readable; only long readings in narrow cells shrink.
+            // Unit width is constant during a number-size search. Avoid measuring the
+            // full range repeatedly during rotation or a fold on narrow screens.
+            fun fits(size: Int, space: Float) =
+                measurer.textWidth(numberSample, numberStyle.copy(fontSize = size.sp)) <= space
             (unitSp downTo 12).firstNotNullOfOrNull { unitSize ->
-                (maxSp downTo 12).firstOrNull { size ->
-                    measurer.textWidth(numberSample, numberStyle.copy(fontSize = size.sp)) +
-                        measurer.textWidth(unitSample, unitStyle.copy(fontSize = unitSize.sp)) + gapPx <= available
-                }?.let { size -> size to unitSize }
+                val space = available - gapPx - measurer.textWidth(unitSample, unitStyle.copy(fontSize = unitSize.sp))
+                when {
+                    fits(maxSp, space) -> maxSp to unitSize
+                    !fits(12, space) -> null
+                    else -> {
+                        var low = 12
+                        var high = maxSp
+                        while (high - low > 1) {
+                            val mid = (low + high) / 2
+                            if (fits(mid, space)) low = mid else high = mid
+                        }
+                        low to unitSize
+                    }
+                }
             } ?: (12 to 12)
         }
         val fittedStyle = numberStyle.copy(fontSize = fit.first.sp, lineHeight = (fit.first * 1.15f).sp)

@@ -61,4 +61,7 @@
     <string name="next_page">Nächste Seite</string>
     <string name="stats_demo_count">Enthält %1$d Demo-Trainings.</string>
     <string name="export_exchange">Austausch-CSV exportieren (zum Import)</string>
+    <string name="compact_search">Suchen</string>
+    <string name="compact_today">Heute</string>
+    <string name="compact_plans">Pläne</string>
 </resources>

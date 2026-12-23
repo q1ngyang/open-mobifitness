@@ -28,10 +28,30 @@ V0.2.0 的窗口、字体、语言和主题覆盖见[验证记录](V020_VALIDATI
 
 耗时测试需要显式参数，普通 instrumentation 不会自动执行。先将测试备份复制到专用模拟器的 Downloads，再分别运行；长时测试使用 Debug 合成读数，不建立真实 GATT 链路。
 
+请在专用测试环境中运行上面的设备测试和下面的两项显式测试。保留升级前后的用户、记录、采样与方案摘要。实际回看连接、运动仪表、悬浮窗、保存与导入画面，分开记录模拟器和真机结果。
+
 ```sh
 adb shell am instrument -w -e class org.openmobifitness.app.V020BackupUiTest -e large_backup v020-large.zip org.openmobifitness.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 adb shell am instrument -w -e class org.openmobifitness.app.V020BackgroundTest -e soak_ms 3600000 org.openmobifitness.app.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
+
+### iOS 与 iPadOS
+
+`ios/OpenMOBI` 是 SwiftUI 通用应用。`ios/Protocol` 独立构建 Kotlin Multiplatform 静态框架，复用 `core` 下的协议实现。Android 构建不依赖 Xcode。可设置 `DEV_TEMP_BASE` 后用 `./tools/build.sh -p ios/Protocol jvmTest` 运行协议回归。
+
+在 Apple Silicon Mac 上使用 Xcode、iOS 27.1 以上 SDK、JDK 21 和 Python 3。部署下限为 16.0。[构建脚本](../ios/build.sh)要求在外置卷 `/Volumes/<卷名>/Developer/OpenMOBI` 下构建。将该目录设置为 `DEV_TEMP_BASE`，在 `work/open-mobifitness` 中检出代码。将本机硬件 UUID 和外置卷 UUID 分别配置为本地变量 `OPENMOBI_HOST_UUID` 和 `OPENMOBI_VOLUME_UUID`。用 `test-数字` 标识 `OPENMOBI_BATCH`，用输入清单的 64 位小写 SHA-256 十六进制串标识 `OPENMOBI_SOURCE`。不要把机器标识、签名配置或输入清单提交到仓库。
+
+```sh
+./ios/build.sh check
+./ios/build.sh test "$SIMULATOR_UDID"
+./ios/build.sh plain "$SIMULATOR_UDID"
+./ios/build.sh device
+./ios/build.sh ordinary
+```
+
+`test` 运行 Debug 基础套件，`plain` 运行 Release 入口和重启测试。使用无个人数据的测试模拟器，勿覆盖已有普通版。按需单独复测 `feedback`、`autopip`、`tilepip` 等场景。测试结束后关闭自己启动的设备。
+
+`device` 生成未签名 Debug IPA，`ordinary` 构建并检查 Release 真机应用。正式包使用 `build/projects/open-mobifitness/xcode/DerivedData/$OPENMOBI_BATCH-ordinary/Build/Products/Release-iphoneos/OpenMOBI.app`。在外置盘新建空目录，复制为 `Payload/OpenMOBI.app`，仅对副本中的可执行文件运行 `xcrun strip -S`，核对架构、UUID 和依赖后压缩整个 Payload 目录。只在临时副本上检验可签性。核对四份安装包及其校验值，再发布。
 
 ## 发行
 
@@ -41,7 +61,7 @@ adb shell am instrument -w -e class org.openmobifitness.app.V020BackgroundTest -
 ./tools/build.sh :app:assembleRelease :app:assembleDebug
 ```
 
-发行前检查旧版覆盖升级、包名和签名、64 位库的 16 KiB 对齐，并确认普通版无演示入口。GitHub Release 同时提供普通 APK、Debug APK 和 SHA-256 校验文件；普通版列在前面。发布正文中英文合计不超过 16 行，详细说明放在 `docs/releases/` 并链接到对应标签下的文件。
+发行前核对升级数据、单独的包名与签名、16 KiB 对齐和普通版演示入口隔离。同步分发普通与 Debug 的两种 APK、两种未签名 IPA 和一份 SHA-256 清单。保留已验证的 Debug 原文件。核对发布页附件并下载复算。详见 [v0.3.7 验证范围](releases/v0.3.7.md)。
 
 更新检查按版本号选择：正式版本（含同版本 Debug 包）只检查较新的正式发行，alpha 版本也检查较新的预发布。更新检查只打开 GitHub 发布页，不自动下载或安装。
 
@@ -75,11 +95,21 @@ See the [V0.2.0 validation record](V020_VALIDATION.md#english) for windows, font
 
 The explicit commands above enable the long-running backup and background tests; ordinary instrumentation skips them. Place the backup fixture in the dedicated emulator's Downloads directory first. The background test uses Debug synthetic readings without a real GATT connection.
 
+### iOS and iPadOS
+
+The native SwiftUI app in `ios/OpenMOBI` links the Kotlin Multiplatform static framework built separately in `ios/Protocol`. Android builds do not require Xcode. Set `DEV_TEMP_BASE` for `./tools/build.sh -p ios/Protocol jvmTest`.
+
+Use an Apple silicon Mac with Xcode, an iOS 27.1 or newer SDK, JDK 21 and Python 3. The deployment target is 16.0. The [build script](../ios/build.sh) checks the Mac and external volume. Set `DEV_TEMP_BASE` to `/Volumes/<volume>/Developer/OpenMOBI`, check out under `work/open-mobifitness`, and set `OPENMOBI_HOST_UUID` and `OPENMOBI_VOLUME_UUID` locally. Use `test-` followed by digits for `OPENMOBI_BATCH` and the lowercase SHA-256 of your source manifest for `OPENMOBI_SOURCE`. Keep machine details and signing inputs private.
+
+Run the commands in the iOS section above on a simulator without personal data. Use `test` for the main Debug suite and `plain` for Release entry points and relaunch. Run focused checks for layouts, PiP and window transitions separately. Shut down devices you started.
+
+`device` packages the unsigned Debug IPA. `ordinary` builds and checks Release for devices. Copy the Release-iphoneos app from the ordinary DerivedData directory to `Payload/OpenMOBI.app` in a fresh directory on the external volume. Run `xcrun strip -S` on the copied executable, compare its UUID, architecture and dependencies, then zip the Payload directory. Check signing on a disposable copy only.
+
 ### Releases
 
 Versions are defined in `app/build.gradle.kts`. Release signing reads `OPENMOBI_KEYSTORE`, `OPENMOBI_STORE_PASSWORD` and `OPENMOBI_KEY_PASSWORD`, using alias `openmobi`. Without them, release output is unsigned; CI never creates a replacement release key.
 
-Before publishing, verify in-place upgrades, package identity/signature, 16 KiB alignment of 64-bit libraries, and absence of demo entry points in the regular app. A release provides regular/Debug APKs and SHA-256 checksums, with the regular app first. Keep the bilingual release body within 16 lines total; link detailed notes from `docs/releases/` at the release tag.
+Verify upgrade data, identifiers, signing continuity, 16 KiB alignment and separation of demo features. Publish the regular and Debug APKs, two unsigned device IPAs and one SHA-256 manifest together. Preserve the original verified Debug files. Download and verify the public assets. See [v0.3.7 coverage](releases/v0.3.7.md#english).
 
 Update checks follow the version number: stable versions (including matching Debug builds) see newer stable releases only; alpha versions also check newer prereleases. The checker opens GitHub's release page and does not automatically download or install.
 

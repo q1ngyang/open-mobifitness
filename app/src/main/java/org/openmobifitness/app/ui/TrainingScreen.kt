@@ -71,7 +71,7 @@ internal val brandColors = org.openmobifitness.app.BrandPalette.accents.map { Co
 @Composable internal fun TrainingScreen(activity: MainActivity, c: Controller, state: ExerciseState, link: LinkState) {
     if(state.selected==null) { FreeDashboard(activity,c,state,link); return }
     var picker by remember { mutableStateOf(false) }
-    var finish by remember { mutableStateOf(false) }
+    var finishingId by rememberSaveable { mutableStateOf<String?>(null) }
     var stages by remember { mutableStateOf(false) }
     var editPresets by rememberSaveable { mutableStateOf(false) }
     val focused by activity.focusTraining
@@ -155,13 +155,13 @@ internal val brandColors = org.openmobifitness.app.BrandPalette.accents.map { Co
                     }
                 }
             }
-            WorkoutDock(state, floating, tablet && !short, short, c.canStart(), c::pauseResume, { finish = true }, activity::minimize)
+            WorkoutDock(state, floating, tablet && !short, short, c.canStart(), c::pauseResume, { finishingId = state.session?.id }, activity::minimize)
         }
     }
     if (picker) MetricPicker(c) { picker = false }
     if(editPresets) ResistancePresetEditor(c,state) { editPresets=false }
     if (stages) StageDialog(state, c) { stages = false }
-    if(finish) FormDialog(stringResource(R.string.finish),{ finish=false },{ c.finish(); finish=false },confirmLabel=stringResource(R.string.finish)) { Text(stringResource(R.string.finish_note)) }
+    if(finishingId != null && finishingId == state.session?.id) FormDialog(stringResource(R.string.finish),{ finishingId = null },{ if(finishingId != null && finishingId == c.state.value.session?.id) c.finish(); finishingId = null },confirmLabel=stringResource(R.string.finish)) { Text(stringResource(R.string.finish_note)) }
 }
 
 @Composable internal fun WorkoutHeader(state: ExerciseState, link: LinkState, tablet: Boolean, short: Boolean, back: () -> Unit, display: () -> Unit) {
@@ -170,13 +170,24 @@ internal val brandColors = org.openmobifitness.app.BrandPalette.accents.map { Co
         IconButton(onClick=back) { Icon(Icons.Default.ArrowBack,stringResource(R.string.back_to_app)) }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
-                Text("OpenMOBI",Modifier.weight(1f,false),style=if(tablet) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium,fontWeight=FontWeight.ExtraBold,maxLines=1,overflow=TextOverflow.Ellipsis)
-                BrandSignature(Modifier.padding(start=8.dp))
+                BasicText("OpenMOBI",Modifier.weight(1f,false),style=TextStyle(color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.ExtraBold),maxLines=1,
+                    autoSize=TextAutoSize.StepBased(minFontSize=12.sp,maxFontSize=if(tablet) 24.sp else 16.sp,stepSize=1.sp))
+                if(tablet || LocalDensity.current.fontScale<1.5f) BrandSignature(Modifier.padding(start=8.dp))
             }
-            state.session?.startedUserName?.takeIf { it.isNotBlank() }?.let { name ->
+            val name = state.session?.startedUserName.orEmpty()
+            if(state.demo || name.isNotBlank()) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.Lock,null,Modifier.size(12.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(name,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    if(state.demo) {
+                        Surface(color=MaterialTheme.colorScheme.tertiaryContainer,shape=RoundedCornerShape(6.dp)) {
+                            Text(stringResource(R.string.demo),Modifier.padding(horizontal=6.dp,vertical=1.dp),
+                                style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold,maxLines=1)
+                        }
+                    }
+                    if(name.isNotBlank()) {
+                        Icon(Icons.Default.Lock,null,Modifier.size(12.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(name,Modifier.weight(1f),style=MaterialTheme.typography.labelSmall,
+                            color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
@@ -193,13 +204,13 @@ internal val brandColors = org.openmobifitness.app.BrandPalette.accents.map { Co
     val finishDescription = stringResource(if(state.controlOnly) R.string.disconnect_exit else R.string.finish_save)
     val density = LocalDensity.current
     val windowWidth = LocalWindowInfo.current.containerSize.width / density.density
-    val compactLabels = density.fontScale>=1.2f && (short || windowWidth < 600f)
-    val twoRows = floating && compactLabels && windowWidth / density.fontScale < 300f
+    val compactLabels = windowWidth < 340f || density.fontScale>=1.2f && (short || windowWidth < 600f)
+    val twoRows = floating && density.fontScale>=1.2f && compactLabels && windowWidth / density.fontScale < 300f
     val height = if (large) 60.dp else 48.dp
     val shape = RoundedCornerShape(if (large) 12.dp else 9.dp)
     val primary: @Composable (Modifier) -> Unit = { modifier ->
         Button(onClick = pause, enabled=ready && !state.starting, modifier = modifier.heightIn(min=height).testTag("pause"), shape = shape, contentPadding = PaddingValues(horizontal = 6.dp)) {
-            DockContent(if (state.controlOnly || state.paused) WorkoutGlyph.PLAY else WorkoutGlyph.PAUSE, stringResource(if(state.controlOnly) R.string.start_recording else if (state.paused) R.string.resume_recording else R.string.pause_short), large)
+            DockContent(if (state.controlOnly || state.paused) WorkoutGlyph.PLAY else WorkoutGlyph.PAUSE, stringResource(if(state.controlOnly) R.string.start_recording else if (state.paused && !large) R.string.resume else if (state.paused) R.string.resume_recording else R.string.pause_short), large)
         }
     }
     val exit: @Composable (Modifier) -> Unit = { modifier ->
@@ -301,7 +312,7 @@ private fun workoutClock(ms: Long): String {
                         if (showAllStages && !dense) Surface(shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = Color.Transparent) {
                             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 WorkoutIcon(WorkoutGlyph.LIST, Modifier.size(22.dp)); Spacer(Modifier.width(14.dp))
-                                Text(stringResource(R.string.view_all_stages, workout.steps.size), Modifier.weight(1f), fontSize = 16.sp)
+                                Text(if (workout.steps.size==1) stringResource(R.string.stage_details) else stringResource(R.string.view_all_stages, workout.steps.size), Modifier.weight(1f), fontSize = 16.sp)
                                 Icon(Icons.Default.KeyboardArrowRight, null, Modifier.size(22.dp))
                             }
                         }
@@ -352,7 +363,7 @@ private fun workoutClock(ms: Long): String {
     Condition.DISTANCE -> "${step.target.toInt()} m"
     Condition.STROKES -> "${step.target.toInt()} ${stringResource(R.string.strokes)}"
 }
-@Composable private fun StagePreview(step: Step, index: Int, current: Int, done: Boolean, c: Controller, modifier: Modifier, large: Boolean, dense: Boolean = false) {
+@Composable private fun StagePreview(step: Step, index: Int, current: Int, done: Boolean, c: Controller, modifier: Modifier, large: Boolean, dense: Boolean = false, showChevron: Boolean = true) {
     val active = index == current && !done
     Surface(modifier, shape = RoundedCornerShape(7.dp), color = if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         border = BorderStroke(1.dp, if (active) MaterialTheme.colorScheme.primary.copy(alpha = .48f) else MaterialTheme.colorScheme.outlineVariant)) {
@@ -366,11 +377,18 @@ private fun workoutClock(ms: Long): String {
                     NumberText("${index + 1}", if (dense) 15 else 18)
                     NumberText(stepDuration(step), if (dense) 13 else 15, weight = FontWeight.Medium)
                 }
-                Icon(Icons.Default.KeyboardArrowRight, null, Modifier.size(if (large) 20.dp else 15.dp))
+                if (showChevron) Icon(Icons.Default.KeyboardArrowRight, null, Modifier.size(if (large) 20.dp else 15.dp))
             }
             BasicText(stageTarget(step, c), modifier=Modifier.testTag("stage-preview-target"),maxLines = if(LocalDensity.current.fontScale>1.3f) 2 else 1, style = TextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant), autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = if (large) 14.sp else 11.sp, stepSize = 1.sp))
         }
     }
+}
+
+// Keep four readings in a balanced square, even when three columns would fit.
+internal fun metricColumns(width: Dp, count: Int) = when {
+    width < 260.dp || count <= 1 -> 1
+    width >= 420.dp && count != 4 && count >= 3 -> 3
+    else -> 2
 }
 
 @Composable private fun MetricPages(c: Controller, state: ExerciseState, modifier: Modifier, spacious: Boolean, dense: Boolean) {
@@ -382,7 +400,7 @@ private fun workoutClock(ms: Long): String {
     val chosen = remember(selections,machineSelections,link.machine,state.demo,state.demoMachine,state.session?.machine,state.controlOnly) { c.display.selected(DisplayScope.TRAINING,c.displayMachine(),state.controlOnly) }
     InstrumentPanel(modifier) {
         BoxWithConstraints {
-            val columns = if(maxWidth/LocalDensity.current.fontScale<260.dp) 1 else if(maxWidth/LocalDensity.current.fontScale>=420.dp) 3 else 2
+            val columns = metricColumns(maxWidth/LocalDensity.current.fontScale, chosen.size)
             val pageSize = if(spacious && !dense && columns==2) 6 else columns * 2
             val pages = chosen.chunked(pageSize)
             val pager = rememberPagerState { pages.size }
@@ -448,6 +466,13 @@ private fun workoutClock(ms: Long): String {
         return
     }
     val can = !state.starting && !state.completionPending && !state.finishing && (state.demo && range!=null || (link.writable && range != null && !link.busy && link.phase == "ready"))
+    val writeOnly = !state.demo && link.writeOnlyResistance
+    val levelLabel = if(writeOnly) R.string.set_resistance else R.string.actual_resistance
+    val explanation = when {
+        writeOnly -> stringResource(R.string.resistance_commanded_help)
+        state.demo || link.resistanceFeedback -> stringResource(R.string.resistance_feedback_help)
+        else -> stringResource(R.string.read_only)+"\n"+stringResource(R.string.control_unavailable)
+    }
     var sliding by remember { mutableStateOf<Float?>(null) }
     var help by remember { mutableStateOf(false) }
     val pending = state.pendingResistance ?: link.resistanceControl?.unconfirmedTarget
@@ -455,7 +480,12 @@ private fun workoutClock(ms: Long): String {
     InstrumentPanel(modifier) {
         Column(Modifier.padding(horizontal = if (spacious) 18.dp else 12.dp, vertical = if (spacious) 10.dp else 4.dp), verticalArrangement = Arrangement.Top) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(if(link.resistanceFeedback || state.demo) R.string.resistance_control else R.string.resistance_commanded), Modifier.align(Alignment.CenterVertically).padding(end=8.dp), fontSize=if(spacious) 17.sp else 15.sp, fontWeight=FontWeight.Medium)
+                val title = when {
+                    writeOnly -> R.string.resistance_commanded
+                    !spacious && state.selected != null -> R.string.resistance
+                    else -> R.string.resistance_control
+                }
+                Text(stringResource(title), Modifier.align(Alignment.CenterVertically).padding(end=8.dp), fontSize=if(spacious) 17.sp else 15.sp, fontWeight=FontWeight.Medium)
                 BoxWithConstraints {
                 val labelWidth=(maxWidth-128.dp).coerceAtLeast(32.dp)
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -465,7 +495,7 @@ private fun workoutClock(ms: Long): String {
                             Switch(checked=automatic,onCheckedChange=c::automaticControl,enabled=can,modifier=Modifier.width(52.dp).heightIn(min=48.dp).semantics { contentDescription=activity.getString(R.string.auto) })
                         }
                     }
-                    IconButton(onClick={ help=true },modifier=Modifier.size(48.dp)) { Icon(Icons.Default.Info,stringResource(if(link.resistanceFeedback) R.string.resistance_feedback_help else R.string.resistance_commanded_help),Modifier.size(18.dp)) }
+                    IconButton(onClick={ help=true },modifier=Modifier.size(48.dp)) { Icon(Icons.Default.Info,explanation,Modifier.size(18.dp)) }
                 }
                 }
             }
@@ -492,11 +522,11 @@ private fun workoutClock(ms: Long): String {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     BasicText(stringResource(R.string.resistance_level, WorkoutService.number(c.controlResistance())), Modifier.padding(horizontal = 6.dp), maxLines = 1,
                         style = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold), autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = if (spacious) 38.sp else 32.sp, stepSize = 1.sp))
-                    Text((if(LocalDensity.current.fontScale<=1.3f) stringResource(if(link.resistanceFeedback || state.demo) R.string.actual_resistance else R.string.set_resistance)+" · " else "")+(c.controlResistance()?.let { range?.percentage(it)?.let { p -> "$p%" } } ?: "—"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    Text((if(LocalDensity.current.fontScale<=1.3f) stringResource(levelLabel)+" · " else "")+(c.controlResistance()?.let { range?.percentage(it)?.let { p -> "$p%" } } ?: "—"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                 }
                 ResistanceButton(true, can, spacious, activity) { c.adjust(1) }
             }
-            if(LocalDensity.current.fontScale>1.3f) Text(stringResource(if(link.resistanceFeedback || state.demo) R.string.actual_resistance else R.string.set_resistance),Modifier.fillMaxWidth(),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+            if(LocalDensity.current.fontScale>1.3f) Text(stringResource(levelLabel),Modifier.fillMaxWidth(),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
             if (range != null && range.max > range.min) {
                 val value = (sliding ?: (pending ?: c.controlResistance() ?: range.min).toFloat()).coerceIn(range.min.toFloat(), range.max.toFloat())
                 ResistanceSlider(range, value, can, spacious, change = { sliding = it }, finish = { sliding?.let { c.adjustTo(it.toDouble()) }; sliding = null })
@@ -508,12 +538,12 @@ private fun workoutClock(ms: Long): String {
                 }
             }
             }
-            ResistanceStatus(link,state.pendingResistance)
+            ResistanceStatus(link,state.pendingResistance,reveal=true)
             if (!can && link.resistanceControl==null && pending==null) Text(stringResource(R.string.control_unavailable), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ResistancePresets(c,state,link,editPresets)
         }
     }
-    if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(stringResource(R.string.resistance_control)) }, text = { Text(stringResource(if(link.resistanceFeedback) R.string.resistance_feedback_help else R.string.resistance_commanded_help)) }, confirmButton = { TextButton(onClick = { help = false }) { Text(stringResource(R.string.close)) } })
+    if (help) AlertDialog(onDismissRequest = { help = false }, title = { Text(stringResource(R.string.resistance_control)) }, text = { Text(explanation) }, confirmButton = { TextButton(onClick = { help = false }) { Text(stringResource(R.string.close)) } })
 }
 @Composable private fun ResistanceSlider(range: ResistanceRange, value: Float, enabled: Boolean, spacious: Boolean, modifier: Modifier = Modifier, change: (Float) -> Unit, finish: () -> Unit) {
     val label = stringResource(R.string.resistance_slider)
@@ -543,7 +573,16 @@ private fun workoutClock(ms: Long): String {
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (state.stage - 1).coerceAtLeast(0))
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.stage_overview)) }, text = {
         LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(state.selected?.steps.orEmpty().size) { index -> StagePreview(state.selected!!.steps[index], index, state.stage, state.done, c, Modifier.fillMaxWidth(), true) }
+            items(state.selected?.steps.orEmpty().size) { index -> StagePreview(state.selected!!.steps[index], index, state.stage, state.done, c, Modifier.fillMaxWidth(), true, showChevron=false) }
+        }
+    }, dismissButton = {
+        val plan = state.selected
+        if (plan != null && plan.steps.any {
+            it.frequency.resolve(plan.hints.frequency).enabled || it.heart.resolve(plan.hints.heart).enabled
+        }) {
+            TextButton(onClick=c::muteHints,modifier=Modifier.testTag("mute-hints")) {
+                Text(stringResource(if(state.hintsMuted) R.string.hint_unmute else R.string.hint_mute))
+            }
         }
     }, confirmButton = { TextButton(onClick = close) { Text(stringResource(R.string.close)) } })
 }

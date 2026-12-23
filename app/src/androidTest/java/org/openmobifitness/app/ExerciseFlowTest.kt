@@ -33,7 +33,8 @@ class ExerciseFlowTest {
     }
     @Test fun demoTrainingSurvivesOverlayRoundTripAndSavesHistory() {
         compose.waitUntil(30_000) { controller.state.value.ready }
-        compose.runOnUiThread { controller.dismissResult(); controller.setDemo(true); controller.select(Presets.all.first()); compose.activity.startTraining() }
+        controller.prepareRecordingFixture()
+        compose.runOnUiThread { controller.dismissResult(); controller.setDemo(true); controller.select(recordingPlan("warmup")); compose.activity.startTraining() }
         compose.waitUntil(30_000) { controller.state.value.session!=null }
         val id=controller.state.value.session!!.id
         compose.waitUntil(30_000) { controller.state.value.session!!.elapsedMs>1000 }
@@ -48,7 +49,8 @@ class ExerciseFlowTest {
             .performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(6f) }
         compose.waitUntil(20_000) { controller.state.value.metrics.resistance==6.0 && !controller.state.value.automatic }
         compose.onNodeWithText("+").performScrollTo().assertIsDisplayed().performClick()
-        compose.waitUntil(20_000) { !controller.state.value.automatic }
+        compose.waitUntil(20_000) { controller.state.value.metrics.resistance==7.0 && !controller.state.value.automatic }
+        compose.waitForIdle()
         screenshot("phone-live")
         assertNotNull(controller.state.value.session!!.caloriesKcal)
         assertNotNull(controller.state.value.session!!.distanceM)
@@ -93,7 +95,20 @@ class ExerciseFlowTest {
         compose.runOnUiThread { controller.finish() }
         compose.waitUntil(30_000) { controller.state.value.session==null }
         assertTrue(controller.repo.sessions.value.any { it.id==id && it.demo && it.elapsedMs>0 })
+        // The report loads its measurements after the session row is committed.
+        // A screenshot of the pending sheet says nothing about the saved data.
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("detail-scroll").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("detail-scroll").assertIsDisplayed()
+        screenshot("phone-saved")
+        compose.onNodeWithTag("detail-back").performClick()
         compose.runOnUiThread { compose.activity.page.value=1 }
-        compose.waitForIdle(); screenshot("phone-history")
+        compose.waitUntil(30_000) {
+            compose.onAllNodesWithTag("session-detail").fetchSemanticsNodes().isEmpty() &&
+                compose.onAllNodesWithTag("history-list").fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag("history-loading").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("record-$id"))
+        compose.onNodeWithTag("record-$id").assertIsDisplayed()
+        screenshot("phone-history")
     }
 }

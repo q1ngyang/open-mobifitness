@@ -27,6 +27,8 @@ data class LinkState(
     val failure: String? = null,
     val resistanceControl: ResistanceControl? = null, val resistanceRevision: Long = 0
 ) {
+    // A missing level report alone says nothing about the ability to set one.
+    val writeOnlyResistance: Boolean get() = writable && range != null && !resistanceFeedback
     val requested: Double? get() = resistanceControl?.pending
     val controlTimedOut: Boolean get() = resistanceControl?.phase == ResistancePhase.UNCONFIRMED
 }
@@ -58,6 +60,10 @@ class BleClient(private val context: Context, private val scope: CoroutineScope,
     private var recoveryScan=false
     private var scanNumber=0L
     private val scanSeen=mutableSetOf<String>()
+    // Only explicit advertisements survive partial reports. System names are a fallback.
+    private data class ScanHints(val advertised: String?, val services: Set<String>)
+    private val scanHints=mutableMapOf<String,ScanHints>()
+    private val discoveryPrefixes=listOf("MB-", "MOBI", "AT-R", "Fibonacci", "MRH-", "MBH-", "MEH-", "MTH-")
     private val discovered=linkedMapOf<String,Pair<Long,BluetoothDevice>>()
     private var disconnectedAt=Long.MIN_VALUE
     val scanError=MutableStateFlow<String?>(null)
@@ -132,7 +138,7 @@ class BleClient(private val context: Context, private val scope: CoroutineScope,
     }
     private fun startScan(forConnection: Boolean): Boolean {
         stopScanInternal("replaced")
-        found.value=emptyList(); scanError.value=null; scanSeen.clear()
+        found.value=emptyList(); scanError.value=null; scanSeen.clear(); scanHints.clear(); discovered.clear()
         val now=clock()
         scanTrace=ScanTrace(id=++scanNumber,purpose=if(forConnection) "reconnect" else "browse",startedAt=now)
         if(available() && !scanBudget.take(now)) {
@@ -187,23 +193,33 @@ class BleClient(private val context: Context, private val scope: CoroutineScope,
     private fun acceptScan(result: ScanResult) {
         runCatching {
             val address=result.device.address
-            val name=result.scanRecord?.deviceName?.takeIf { it.isNotBlank() } ?: result.device.name.orEmpty()
+            val previous=scanHints[address]
+            val advertised=result.scanRecord?.deviceName?.takeIf { it.isNotBlank() }?.take(120)
+                ?: previous?.advertised
+            val name=advertised ?: result.device.name.orEmpty()
             val services=result.scanRecord?.serviceUuids?.map { it.uuid.short() }?.toSet().orEmpty()
+            val hints=previous?.services.orEmpty()+services.filter { it in MobiProfiles.scanServices }
             val target=recoveryScan && address==request?.device?.address
             val known=address==state.value.address
-            val accepted=target || known || name.startsWith("MB-",true) || name.startsWith("MOBI",true) ||
-                name.startsWith("AT-R",true) || name.startsWith("Fibonacci",true) || services.any { it in MobiProfiles.scanServices }
+            val accepted=target || known || hints.isNotEmpty() || discoveryPrefixes.any { name.startsWith(it,true) }
             val first=scanSeen.add(address)
             scanTrace=scanTrace.copy(reports=scanTrace.reports+1,accepted=scanTrace.accepted+if(accepted) 1 else 0,
                 uniqueDevices=scanSeen.size,targetSeen=scanTrace.targetSeen || target)
             if(first && (accepted || scanSeen.size<=8)) log("scan_result:id=${scanTrace.id} candidate=$accepted target=$target namePresent=${name.isNotBlank()} services=${services.sorted().joinToString(",")} rssi=${result.rssi}")
             if(!accepted) return
-            discovered.remove(address);discovered[address]=clock() to result.device
-            while(discovered.size>80) discovered.remove(discovered.keys.first())
+            scanHints[address]=ScanHints(advertised,hints)
+            discovered[address]=clock() to result.device
             val knownName=name.ifBlank { request?.device?.takeIf { it.address==address }?.name ?: state.value.name.takeIf { known }.orEmpty() }
-            val heart=if(target) request!!.device.heart else "180d" in services && MobiProfiles.select(knownName,services)==Protocol.UNKNOWN && !knownName.startsWith("MB-",true) && !knownName.startsWith("MOBI",true)
+            val heart=if(target) request!!.device.heart else "180d" in hints &&
+                MobiProfiles.select(knownName,hints)==Protocol.UNKNOWN && !knownName.startsWith("MB-",true) && !knownName.startsWith("MOBI",true)
             val item=FoundDevice(address,knownName.take(120),result.rssi,heart)
-            found.value=(found.value.filterNot { it.address==address }+item).sortedByDescending { it.rssi }.take(80)
+            val ranked=(found.value.filterNot { it.address==address }+item).sortedByDescending { it.rssi }
+            if(ranked.size>80) {
+                val evicted=ranked.last().address
+                scanHints.remove(evicted)
+                discovered.remove(evicted)
+            }
+            found.value=ranked.take(80)
             if(target) { stopScanInternal("target_found");openGatt(result.device,"advertisement") }
         }.onFailure { log("scan_result_error:${it.javaClass.simpleName}") }
     }

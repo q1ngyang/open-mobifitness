@@ -5,7 +5,7 @@
 ## 先试这几步
 
 1. 唤醒器材、打开蓝牙，并关闭其他连接它的应用。如果刚切换 App，等几秒再搜索。
-2. 确认已允许附近设备权限。Android 10–11 还需允许位置权限并打开系统定位。
+2. 在 Android 允许附近设备权限，在 iOS 允许 OpenMOBI 使用蓝牙。Android 10–11 还需允许位置权限并打开系统定位。
 3. 在「设备」页连接后，轻踩或拉动几秒，查看运动数据是否更新。连接成功不一定代表已经收到运动数据。
 4. 仍有问题时，按下面的方法记录。**不需要知道协议名称，也不需要会看日志。**
 
@@ -26,14 +26,14 @@
 
 提交前快速检查附件：诊断日志不含完整运动历史，但蓝牙报文可能带有运动及心率读数。请遮住截图中的个人信息。GitHub 需要登录后才能提交；也可以先保存文字和附件。
 
-目前只有 V1 椭圆机有用户实机反馈。其他器材能否连接、哪些指标可用，需要你的型号和日志来确认；详见[设备支持](COMPATIBILITY.md)。
+iOS 首次公开发布，欢迎反馈。请注明普通版或 Debug、系统版本、器材型号和问题发生时应用在前台、画中画还是锁屏状态。自签问题只需提供脱敏错误提示，请勿附签名材料。[设备支持](COMPATIBILITY.md) · [自签与升级](INSTALL.md)
 
 ## English
 
 ### Try these steps first
 
 1. Wake the equipment, enable Bluetooth and close other apps connected to it. Wait a few seconds after switching apps before scanning again.
-2. Allow Nearby devices permission. Android 10–11 also needs location permission and the system location switch.
+2. Allow Nearby devices on Android or Bluetooth access for OpenMOBI on iOS. Android 10–11 also needs location permission and the system location switch.
 3. Connect from Devices and move gently for a few seconds. Check whether readings change: a Bluetooth connection alone does not guarantee workout data is arriving.
 4. If the problem continues, follow the steps below. **You do not need to know the protocol or understand the log.**
 
@@ -54,7 +54,7 @@ For layout issues, attach a screenshot and mention orientation, split screen and
 
 Review attachments before posting. Diagnostic logs do not contain your full history, but Bluetooth packets may include live movement and heart-rate readings. Hide personal details in screenshots. GitHub requires an account to submit; you can save your description and attachments first.
 
-User hardware feedback currently covers V1 ellipticals only. Logs and model information help confirm support for other equipment; see [compatibility](COMPATIBILITY.md#english).
+We welcome reports on the first public iOS release. Include the app edition, OS version, equipment model and whether the app was visible, in Picture in Picture or behind a locked screen. For signing problems, share a redacted error message only. [Compatibility](COMPATIBILITY.md#english) · [Signing and upgrades](INSTALL.md#english)
 
 
 ## v0.3.4 协议日志 / Protocol trace

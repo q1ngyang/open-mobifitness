@@ -22,9 +22,10 @@ class DisplayAndDiagnosticsTest {
     @Test fun chooseOrderPersistMetricsAndExportLocalDiagnostics() {
         val c=(compose.activity.application as OpenMobiApp).controller
         compose.waitUntil(30_000) { c.state.value.ready }
+        c.prepareRecordingFixture()
         compose.runOnUiThread {
             c.display.save(DisplayScope.TRAINING,listOf(MetricId.STROKE_RATE,MetricId.STROKES,MetricId.FORCE,MetricId.CALORIES,MetricId.DISTANCE,MetricId.HEART),Machine.ROWER)
-            c.setDemo(true,Machine.ROWER); c.select(Presets.all.first { it.id=="hiit" }); compose.activity.startTraining()
+            c.setDemo(true,Machine.ROWER); c.select(recordingPlan("interval20", Machine.ROWER)); compose.activity.startTraining()
         }
         compose.waitUntil(30_000) { c.state.value.session?.elapsedMs?.let { it>2500 }==true }
         val id=c.state.value.session!!.id

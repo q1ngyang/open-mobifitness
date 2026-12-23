@@ -33,9 +33,10 @@ class HomeDevicePreviewTest {
     private fun openPage(page: Int) { compose.runOnUiThread { compose.activity.page.value=page; compose.activity.focusTraining.value=false }; compose.waitForIdle() }
     @Before fun setup() {
         androidx.test.uiautomator.Configurator.getInstance().waitForIdleTimeout=100
-        if(android.os.Build.VERSION.SDK_INT>=31) listOf(android.Manifest.permission.BLUETOOTH_SCAN,android.Manifest.permission.BLUETOOTH_CONNECT).forEach { inst.uiAutomation.grantRuntimePermission(inst.targetContext.packageName,it) }
-        if(android.os.Build.VERSION.SDK_INT>=33) inst.uiAutomation.grantRuntimePermission(inst.targetContext.packageName,android.Manifest.permission.POST_NOTIFICATIONS)
         compose.waitUntil(30000) { c.state.value.ready }
+        // An empty install has no current profile. Unassigned records are
+        // intentionally absent from today's summary and can't start a workout.
+        c.prepareRecordingFixture()
         compose.runOnUiThread { c.dismissResult(); c.setDemo(false); c.setTheme(if(layout.contains("dark")) "dark" else "light"); c.prefs.edit().putStringSet("favorite_workouts",setOf("cardio40","hiit30")).commit() }
         runBlocking {
             ids.forEach { c.repo.deleteSession(it) }
@@ -53,6 +54,9 @@ class HomeDevicePreviewTest {
         runBlocking { (ids+listOfNotNull(createdSession)).forEach { c.repo.deleteSession(it) } }
     }
     @Test fun finalLayoutSnapshots() {
+        if (compose.onAllNodesWithTag("expand-today").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("expand-today").performScrollTo().performClick()
+        }
         val expected=runBlocking { c.repo.history.todayOverview(c.currentUser.value?.id) }
         compose.waitUntil(30000) { compose.onAllNodes(hasTestTag("today-metric-2") and hasText(expected.count.toString())).fetchSemanticsNodes().isNotEmpty() }
         screenshot("home-disconnected")
@@ -67,8 +71,12 @@ class HomeDevicePreviewTest {
         screenshot("settings")
     }
     @Test fun fourColorSummaryConnectionAndHeartAccessoryAreTruthful() {
+        if (compose.onAllNodesWithTag("expand-today").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("expand-today").performScrollTo().performClick()
+        }
         val expected=runBlocking { c.repo.history.todayOverview(c.currentUser.value?.id) }
-        val calories=if(expected.caloriesPresent==expected.count) String.format(Locale.getDefault(),"%.0f",expected.calories!!) else "—"
+        assertTrue(expected.count >= 2)
+        val calories=if(expected.caloriesPresent==expected.count) String.format(Locale.getDefault(),"%.0f",requireNotNull(expected.calories)) else "—"
         compose.waitUntil(30000) { compose.onAllNodesWithText(calories).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("today-metric-2").assertTextContains(expected.count.toString())
         screenshot("home-disconnected")
@@ -98,7 +106,7 @@ class HomeDevicePreviewTest {
         compose.onNodeWithTag("plan-search").performTextClearance()
         compose.onNodeWithTag("plan-search").performImeAction()
         compose.onNodeWithTag("plan-library").performScrollToIndex(0)
-        compose.runOnUiThread { c.ble.state.value=readyEquipment(); c.select(Presets.all.first()) }
+        compose.runOnUiThread { c.ble.state.value=readyEquipment(); c.select(recordingPlan("warmup")) }
         compose.onNodeWithTag("hero-start").performScrollTo().performClick()
         compose.waitUntil(30000) { c.state.value.session!=null }
         createdSession=c.state.value.session!!.id

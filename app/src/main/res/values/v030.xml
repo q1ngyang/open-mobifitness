@@ -50,7 +50,7 @@
     <string name="history_export_details">%1$d records · all pages. User, equipment, source and dates are fixed when you continue.</string>
     <string name="backup_all_users">All users, records, samples, plans, avatars and personal settings are included.</string>
     <string name="backup_shared_optional">Include shared device settings</string>
-    <string name="backup_profile_summary">%1$d user profiles · %2$d removed</string>
+    <string name="backup_profile_summary">Profiles %1$d · Removed %2$d</string>
     <string name="backup_overwrite_profiles">Overwrite existing profiles and personal settings</string>
     <string name="backup_removed_priority">Local removal status is preserved. Restoring does not switch the current training user.</string>
     <string name="report_performance">Performance</string>

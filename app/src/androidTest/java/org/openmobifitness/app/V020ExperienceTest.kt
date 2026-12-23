@@ -5,6 +5,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
 import androidx.test.uiautomator.Configurator
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -19,6 +21,14 @@ class V020ExperienceTest {
     private val instrumentation get()=InstrumentationRegistry.getInstrumentation()
     private val args get()=InstrumentationRegistry.getArguments()
     private fun shot(scene: String) {
+        if (scene.endsWith("keyboard")) {
+            // A software-rendered emulator can finish the Compose frame well
+            // before the system keyboard has resized the application's window.
+            val device = UiDevice.getInstance(instrumentation)
+            val ime = device.executeShellCommand("settings get secure default_input_method").trim().substringBefore('/')
+            if (ime.isNotEmpty() && ime != "null") device.wait(Until.hasObject(By.pkg(ime)),5000)
+            Thread.sleep(2500)
+        }
         if(scene.contains("editor")) Thread.sleep(800) // Include settled native IME insets.
         compose.waitForIdle()
         Thread.sleep(400) // Let navigation fades reach the actual Surface frame.
@@ -32,6 +42,7 @@ class V020ExperienceTest {
     @Before fun setup() {
         Configurator.getInstance().waitForIdleTimeout=100
         compose.waitUntil(30000) { c.state.value.ready }
+        c.prepareRecordingFixture()
         compose.runOnUiThread {
             c.dismissResult(); c.error(null)
             if(c.state.value.session==null) { c.exitControl(); c.setDemo(true) }
@@ -49,6 +60,37 @@ class V020ExperienceTest {
         compose.runOnUiThread { if(c.state.value.session!=null) c.finish() }
         compose.waitUntil(30000) { c.state.value.session==null }
         compose.runOnUiThread { c.dismissResult(); c.exitControl() }
+    }
+    @Test fun disconnectedHomeAndOneEquipmentScan() {
+        compose.runOnUiThread {
+            c.setDemo(false)
+            c.ble.state.value=org.openmobifitness.app.ble.LinkState()
+        }
+        val library=compose.onNodeWithTag("plan-library")
+        library.performScrollToIndex(0)
+        shot("entry-home")
+        if(compose.onAllNodesWithTag("expand-today").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("expand-today").performScrollTo().performClick()
+            compose.onNodeWithTag("hero-history").performScrollTo().assertIsDisplayed()
+            shot("entry-summary")
+            compose.onNodeWithText(compose.activity.getString(R.string.show_less)).performScrollTo().performClick()
+            library.performScrollToIndex(0)
+        }
+        val window=compose.activity.resources.configuration
+        if(window.screenHeightDp>=760 && window.fontScale<=1.3f) {
+            compose.onNodeWithTag("plan-equipment").assertIsDisplayed()
+        }
+        library.performScrollToNode(hasTestTag("plan-search"))
+        compose.onNodeWithTag("plan-search").assertIsDisplayed().performClick()
+        Thread.sleep(900)
+        shot("entry-keyboard")
+        compose.onNodeWithTag("plan-search").performImeAction()
+        compose.runOnUiThread { compose.activity.page.value=2 }
+        val scan=compose.activity.getString(R.string.scan)
+        compose.onAllNodesWithText(scan).assertCountEquals(1)
+        compose.onNodeWithTag("equipment-scan").performScrollTo().assertIsDisplayed()
+        shot("entry-devices")
+        assertNull(c.state.value.session)
     }
     @Test fun controlRecordingPresetsAndSettingsStayReachable() {
         shot("01-home")
@@ -88,15 +130,13 @@ class V020ExperienceTest {
         assertFalse(c.state.value.inUse)
         compose.runOnUiThread { c.dismissResult(); compose.activity.focusTraining.value=false; compose.activity.page.value=2 }
         shot("06-devices")
-        compose.runOnUiThread { compose.activity.page.value=3; compose.activity.settingsSection.value="personal" }
-        shot("07-personal-hints")
-        compose.onAllNodesWithText(compose.activity.getString(R.string.edit)).onFirst().performScrollTo().performClick()
-        compose.onNodeWithTag("hint-lower").performTextReplacement("50")
-        compose.onNodeWithTag("hint-upper").performTextReplacement("80")
-        shot("08-hint-editor-keyboard")
-        UiDevice.getInstance(instrumentation).pressBack()
-        compose.onNodeWithText(compose.activity.getString(R.string.save)).performClick()
-        compose.runOnUiThread { compose.activity.settingsSection.value="floating" }
+        openPlanHints()
+        shot("07-plan-hints")
+        bound(R.string.hint_lower).performScrollTo().performTextReplacement("50")
+        bound(R.string.hint_upper).performScrollTo().performTextReplacement("80")
+        shot("07-plan-hints-keyboard")
+        discardPlan()
+        compose.runOnUiThread { compose.activity.page.value=3; compose.activity.settingsSection.value="floating" }
         compose.onNodeWithTag("reset-position").performScrollTo().performClick()
         shot("09-floating-settings")
         compose.runOnUiThread { compose.activity.settingsSection.value="data" }
@@ -141,14 +181,13 @@ class V020ExperienceTest {
         shot("06-home-long-values")
         compose.runOnUiThread { compose.activity.page.value=2 }
         shot("07-devices")
-        compose.runOnUiThread { compose.activity.page.value=3; compose.activity.settingsSection.value="personal" }
-        shot("08-personal-hints")
-        compose.onAllNodesWithText(compose.activity.getString(R.string.edit)).onFirst().performScrollTo().performClick()
-        compose.onNodeWithTag("hint-lower").performTextReplacement("50")
-        shot("09-hint-editor")
-        UiDevice.getInstance(instrumentation).pressBack()
-        compose.onNodeWithText(compose.activity.getString(R.string.cancel)).performClick()
-        compose.runOnUiThread { compose.activity.settingsSection.value="floating" }
+        openPlanHints()
+        shot("08-plan-hints")
+        bound(R.string.hint_lower).performScrollTo().performTextReplacement("50")
+        bound(R.string.hint_upper).performScrollTo().performTextReplacement("80")
+        shot("08-plan-hints-keyboard")
+        discardPlan()
+        compose.runOnUiThread { compose.activity.page.value=3; compose.activity.settingsSection.value="floating" }
         compose.onNodeWithTag("reset-position").performScrollTo().performClick()
         shot("10-floating-settings")
         compose.runOnUiThread { compose.activity.settingsSection.value="data" }
@@ -197,7 +236,7 @@ class V020ExperienceTest {
         try {
             for(plan in listOf(false,true)) {
                 compose.runOnUiThread {
-                    c.select(if(plan) Presets.all.first { it.id=="hiit40" } else null)
+                    c.select(if(plan) recordingPlan("hiit40") else null)
                     compose.activity.page.value=0
                     compose.activity.startTraining()
                 }
@@ -262,12 +301,12 @@ class V020ExperienceTest {
     @Test fun settingsAndPlanControlsStayReachable() {
         compose.runOnUiThread { compose.activity.page.value=3; compose.activity.settingsSection.value="" }
         shot("plan-01-settings")
-        compose.onNodeWithTag("setting-personal").performScrollTo().assertIsDisplayed()
-        shot("plan-02-personal-entry")
-        compose.onNodeWithTag("setting-personal").performClick()
-        compose.onAllNodesWithText(compose.activity.getString(R.string.personal_hints)).onFirst().assertIsDisplayed()
+        compose.onNodeWithTag("setting-users").performScrollTo().assertIsDisplayed()
+        shot("plan-02-profile-entry")
+        openPlanHints()
+        discardPlan()
         compose.runOnUiThread {
-            c.select(Presets.all.first { it.id=="hiit40" })
+            c.select(recordingPlan("hiit40"))
             compose.activity.page.value=0; compose.activity.startTraining()
         }
         compose.waitUntil(30000) { c.state.value.session!=null }
@@ -308,6 +347,9 @@ class V020ExperienceTest {
         }
     }
     @Test fun accumulatedSummaryStaysInOneRowAndScrollsWithoutOpeningHistory() {
+        if (compose.onAllNodesWithTag("expand-today").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithTag("expand-today").performScrollTo().performClick()
+        }
         fun value(index: Int)=compose.onNodeWithTag("today-value-$index",useUnmergedTree=true)
         fun text(index: Int)=value(index).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
         fun assertNumbersFit() {
@@ -322,7 +364,7 @@ class V020ExperienceTest {
         val previousCount=text(2)
         assertNumbersFit()
         shot("summary-00-ordinary-values")
-        val record=Session(status="completed",demo=false,elapsedMs=59999940000,distanceM=999999990.0,caloriesKcal=9999999.0)
+        val record=Session(ownerUserId=c.currentUser.value!!.id,status="completed",demo=false,elapsedMs=59999940000,distanceM=999999990.0,caloriesKcal=9999999.0)
         runBlocking { c.repo.save(record) }
         try {
             compose.waitUntil(30000) { text(2)!=previousCount }
@@ -420,18 +462,16 @@ class V020ExperienceTest {
         assertNotNull(save); save!!.click()
         compose.waitForIdle()
         compose.onNodeWithTag("preset-input").assertDoesNotExist()
-        compose.runOnUiThread { c.exitControl(); compose.activity.focusTraining.value=false; compose.activity.page.value=3; compose.activity.settingsSection.value="personal" }
-        compose.onAllNodesWithText(compose.activity.getString(R.string.edit)).onFirst().performScrollTo().performClick()
-        compose.onNodeWithTag("hint-lower").performTextReplacement("50")
+        compose.runOnUiThread { c.exitControl(); compose.activity.focusTraining.value=false }
+        openPlanHints()
+        bound(R.string.hint_lower).performScrollTo().performTextReplacement("50")
         Thread.sleep(1500)
         shot("keyboard-02-hints")
-        compose.onNodeWithTag("hint-upper").performScrollTo().performTextReplacement("80")
+        bound(R.string.hint_upper).performScrollTo().performTextReplacement("80")
         Thread.sleep(800)
         shot("keyboard-03-upper-bound")
-        val cancel=device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.text(compose.activity.getString(R.string.cancel))),10000)
-        assertNotNull(cancel); cancel!!.click()
-        compose.waitForIdle()
-        compose.onNodeWithTag("hint-lower").assertDoesNotExist()
+        compose.onNodeWithTag("save-plan").assertIsDisplayed()
+        discardPlan()
         compose.runOnUiThread { compose.activity.page.value=2 }
         shot("keyboard-04-devices")
         compose.onNodeWithTag("device-note-00:00:00:00:02:20").performScrollTo().performClick()
@@ -464,7 +504,8 @@ class V020ExperienceTest {
             compose.onNodeWithTag("confirm-restore").assertIsDisplayed()
             shot("backup-01-preview")
             compose.onAllNodesWithText(compose.activity.getString(R.string.backup_devices)).onLast().performScrollTo().performClick()
-            compose.onAllNodesWithText(compose.activity.getString(R.string.backup_appearance)).onLast().performScrollTo().performClick()
+            // v2 carries personal settings with their profile. Only shared groups are selectable.
+            compose.onNodeWithText(compose.activity.getString(R.string.backup_appearance)).assertDoesNotExist()
             shot("backup-02-selected-groups")
             compose.onNodeWithTag("confirm-restore").performClick()
             compose.waitUntil(30000) { c.backup.status.value?.phase==org.openmobifitness.app.data.TransferPhase.COMPLETE }
@@ -482,34 +523,89 @@ class V020ExperienceTest {
             runBlocking { c.repo.deleteSession(record.id) }; file.delete()
         }
     }
+    private fun bound(label:Int) = compose.onNode(
+        hasSetTextAction() and hasText(compose.activity.getString(label))
+    )
+
+    private fun openPlanHints() {
+        compose.runOnUiThread {
+            compose.activity.page.value=0
+            compose.activity.focusTraining.value=false
+        }
+        compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("new-plan"))
+        compose.onNodeWithTag("new-plan").performClick()
+        val title=compose.activity.getString(metricLabel(MetricId.CADENCE))+" · rpm"
+        compose.onNodeWithContentDescription(title).performScrollTo().performClick()
+    }
+
+    private fun discardPlan() {
+        val back=compose.onNodeWithTag("editor-back")
+        if(!back.isDisplayed()) back.performScrollTo()
+        back.assertIsDisplayed().performClick()
+        compose.onNodeWithText(compose.activity.getString(R.string.plan_discard)).performClick()
+        compose.onNodeWithTag("save-plan").assertDoesNotExist()
+    }
+
     @Test fun personalHintValidationAndMuteNeverChangeResistance() {
-        val original=c.local.hints.value
+        val title="QA range "+System.currentTimeMillis()
         try {
-            compose.runOnUiThread {
-                c.local.saveHints(original.copy(frequency=original.frequency+(Machine.ELLIPTICAL to PersonalRange())))
-                compose.activity.page.value=3; compose.activity.settingsSection.value="personal"
-            }
-            compose.onAllNodesWithText(compose.activity.getString(R.string.edit)).onFirst().performScrollTo().performClick()
-            compose.onNodeWithTag("hint-lower").performTextReplacement("50")
-            compose.onNodeWithTag("hint-upper").performScrollTo().performTextReplacement("40")
-            compose.onNodeWithContentDescription(compose.activity.getString(R.string.hint_enable)).performScrollTo().performClick()
-            compose.onNodeWithText(compose.activity.getString(R.string.save)).performClick()
-            compose.onNodeWithText(compose.activity.getString(R.string.invalid_hint_bounds)).performScrollTo().assertIsDisplayed()
+            openPlanHints()
+            compose.onNodeWithTag("plan-title").performScrollTo().performTextReplacement(title)
+            bound(R.string.hint_lower).performScrollTo().performTextReplacement("50")
+            bound(R.string.hint_upper).performScrollTo().performTextReplacement("40")
+            compose.onNodeWithTag("save-plan").performClick()
+            val invalid=compose.activity.getString(R.string.invalid_hint_bounds)
+            compose.waitUntil(10000) { compose.onAllNodesWithText(invalid).fetchSemanticsNodes().isNotEmpty() }
             shot("hint-01-invalid-bounds")
-            compose.onNodeWithTag("hint-upper").performScrollTo().performTextReplacement("80")
-            compose.onNodeWithText(compose.activity.getString(R.string.save)).performClick()
-            assertTrue(c.local.hints.value.frequency.getValue(Machine.ELLIPTICAL).enabled)
-            compose.runOnUiThread { compose.activity.page.value=0; compose.activity.startControl() }
-            compose.waitUntil(30000) { c.state.value.controlOnly }
+            compose.onNodeWithText(invalid).assertIsDisplayed()
+            bound(R.string.hint_upper).performScrollTo().performTextReplacement("80")
+            compose.onNodeWithTag("save-plan").performClick()
+            compose.waitUntil(30000) { !c.identityLocked && c.repo.workouts.value.any { it.title==title } }
+            compose.onNodeWithTag("save-plan").assertDoesNotExist()
+            val plan=c.repo.workouts.value.single { it.title==title }
+            assertEquals(PersonalRange(true,50.0,80.0),plan.hints.frequency)
+            compose.runOnUiThread { c.select(plan); compose.activity.startTraining() }
+            compose.waitUntil(30000) { c.state.value.session!=null }
+            val id=c.state.value.session!!.id
+            assertEquals(plan.id,c.state.value.session!!.workoutId)
             val resistance=c.controlResistance()
-            compose.onNodeWithTag("mute-hints").performScrollTo().assertIsDisplayed()
-            shot("hint-02-enabled")
-            compose.onNodeWithTag("mute-hints").performClick()
-            assertTrue(c.state.value.hintsMuted); assertEquals(resistance,c.controlResistance()); assertNull(c.state.value.session)
-            shot("hint-03-muted")
-            compose.onNodeWithTag("mute-hints").performClick()
-            assertFalse(c.state.value.hintsMuted); assertEquals(resistance,c.controlResistance())
-            shot("hint-04-unmuted")
-        } finally { compose.runOnUiThread { c.local.saveHints(original) } }
+            val device=UiDevice.getInstance(instrumentation)
+            val ctx=instrumentation.targetContext.localized()
+            fun tap(id:Int,description:Boolean=false) {
+                val label=ctx.getString(id)
+                val selector=if(description) androidx.test.uiautomator.By.desc(label)
+                    else androidx.test.uiautomator.By.text(label)
+                // UiAutomator alone doesn't advance the Compose test frame clock.
+                compose.waitUntil(45000) { device.hasObject(selector) }
+                checkNotNull(device.findObject(selector)) { label }.click()
+            }
+            fun capture(name:String) {
+                val dir=File(ctx.getExternalFilesDir(null),"v020-qa/"+(args.getString("layout") ?: "v020-phone"))
+                dir.mkdirs()
+                Thread.sleep(700)
+                assertTrue(device.takeScreenshot(File(dir,"$name.png")))
+            }
+            compose.mainClock.advanceTimeBy(240)
+            capture("hint-01-training")
+            tap(R.string.stage_overview,true)
+            compose.waitUntil(30000) { device.hasObject(androidx.test.uiautomator.By.text(ctx.getString(R.string.hint_mute))) }
+            capture("hint-02-enabled")
+            tap(R.string.hint_mute)
+            compose.waitUntil(15000) { c.state.value.hintsMuted }
+            compose.waitUntil(30000) { device.hasObject(androidx.test.uiautomator.By.text(ctx.getString(R.string.hint_unmute))) }
+            assertEquals(resistance,c.controlResistance())
+            assertEquals(id,c.state.value.session?.id)
+            capture("hint-03-muted")
+            tap(R.string.hint_unmute)
+            compose.waitUntil(15000) { !c.state.value.hintsMuted }
+            compose.waitUntil(30000) { device.hasObject(androidx.test.uiautomator.By.text(ctx.getString(R.string.hint_mute))) }
+            assertEquals(resistance,c.controlResistance())
+            capture("hint-04-unmuted")
+        } finally {
+            runBlocking {
+                if(c.state.value.session!=null) c.finish().join()
+                c.repo.workouts.value.singleOrNull { it.title==title }?.let { c.repo.deleteWorkout(it.id) }
+            }
+        }
     }
 }

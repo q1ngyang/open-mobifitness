@@ -59,15 +59,15 @@ private fun groupLabel(group: PreferenceGroup)=when(group) {
                     Text(stringResource(R.string.import_preview),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
                     Column(Modifier.weight(1f,false).verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) {
                         Text(stringResource(R.string.import_summary,p.sessions,p.samples,p.workouts),style=MaterialTheme.typography.bodyMedium)
-                        Text(stringResource(R.string.backup_profile_summary,p.users,p.removedUsers),style=MaterialTheme.typography.bodyMedium)
+                        if(p.users>0 || p.removedUsers>0) Text(stringResource(R.string.backup_profile_summary,p.users,p.removedUsers),style=MaterialTheme.typography.bodyMedium)
                         if(p.users>0) Row(Modifier.fillMaxWidth().clickable { overwriteProfiles=!overwriteProfiles },verticalAlignment=Alignment.CenterVertically) { Checkbox(overwriteProfiles,{ overwriteProfiles=it }); Text(stringResource(R.string.backup_overwrite_profiles),Modifier.weight(1f)) }
-                        Text(stringResource(R.string.backup_removed_priority),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        if(p.users>0 || p.removedUsers>0) Text(stringResource(R.string.backup_removed_priority),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(24.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                             listOf(R.string.backup_new to p.added,R.string.backup_duplicate to p.duplicates,R.string.backup_conflict to p.conflicts).forEach { (label,count) ->
                                 Column { Text(stringResource(label),style=MaterialTheme.typography.labelLarge); Text(count.toString(),style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold) }
                             }
                         }
-                        Text(stringResource(if(p.conflicts>0) R.string.backup_conflict_help else R.string.backup_duplicates_help),color=if(p.conflicts>0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        if(p.conflicts>0 || p.duplicates>0) Text(stringResource(if(p.conflicts>0) R.string.backup_conflict_help else R.string.backup_duplicates_help),color=if(p.conflicts>0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         if(staged.preferences!=null) {
                             HorizontalDivider()
                             Text(stringResource(R.string.restore_preferences),style=MaterialTheme.typography.titleMedium)

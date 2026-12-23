@@ -30,6 +30,8 @@
     <string name="resistance_percent" formatted="false">저항(%)</string>
     <string name="invalid_input">이름, 목표, 저항(0–100)을 확인하세요.</string>
     <string name="minutes_format">%1$d분</string>
+    <string name="one_stage">1단계</string>
+    <string name="stage_details">단계 세부 정보</string>
     <string name="stages_format">%1$d단계</string>
     <string name="stage_format">%1$d / %2$d단계</string>
     <string name="resistance">저항</string>
@@ -76,7 +78,7 @@
     <string name="export_backup">전체 백업 내보내기</string>
     <string name="import_file">CSV 또는 백업 가져오기</string>
     <string name="import_preview">가져오기 미리보기</string>
-    <string name="import_summary">운동 %1$d개 · 측정 %2$d개 · 프로그램 %3$d개. 동일 기록은 건너뛰며 충돌 시 전체 취소합니다.</string>
+    <string name="import_summary">운동 %1$,d개 · 측정 %2$,d개 · 프로그램 %3$,d개</string>
     <string name="import_done">가져오기 완료</string>
     <string name="import_failed">형식, 참조, 중복 ID를 확인하세요. 불완전한 데이터는 저장되지 않았습니다.</string>
     <string name="io_failed">파일 작업 실패. 저장 공간과 권한을 확인하세요.</string>

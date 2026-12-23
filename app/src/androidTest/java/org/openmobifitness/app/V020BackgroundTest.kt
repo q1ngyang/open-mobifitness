@@ -3,7 +3,6 @@ package org.openmobifitness.app
 import android.content.Intent
 import android.graphics.Bitmap
 import android.os.SystemClock
-import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.*
 import kotlinx.coroutines.runBlocking
@@ -12,6 +11,7 @@ import org.junit.Assert.*
 import org.openmobifitness.app.ble.LinkState
 import org.openmobifitness.app.service.WorkoutService
 import org.openmobifitness.core.*
+import org.openmobifitness.app.data.saveUser
 import java.io.File
 
 /** Foreground-service/recording soak with synthetic V1 readings; not a radio test.
@@ -31,7 +31,25 @@ class V020BackgroundTest {
         val startReady=SystemClock.elapsedRealtime()
         while(!c.state.value.ready && SystemClock.elapsedRealtime()-startReady<30000) Thread.sleep(100)
         assertTrue(c.state.value.ready)
-        val scenario=ActivityScenario.launch(MainActivity::class.java)
+        val permissions=buildList {
+            if(android.os.Build.VERSION.SDK_INT>=31) {
+                add(android.Manifest.permission.BLUETOOTH_SCAN)
+                add(android.Manifest.permission.BLUETOOTH_CONNECT)
+            }
+            if(android.os.Build.VERSION.SDK_INT>=33) add(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        permissions.forEach { instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName,it) }
+        val context = instrumentation.targetContext
+        val activity = instrumentation.startActivitySync(
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ) as MainActivity
+        val policy=c.identityPolicy.value
+        runBlocking {
+            val user=UserProfile(java.util.UUID.nameUUIDFromBytes("v037-soak".toByteArray()).toString(),"QA Soak")
+            c.repo.saveUser(user)
+            c.switchUser(user.id).join()
+        }
+        main { c.setIdentityPolicy(IdentityPolicy.REMEMBER) }
         val initial=SystemClock.elapsedRealtime()
         fun sensor(phase: String="ready") {
             val now=SystemClock.elapsedRealtime()
@@ -39,14 +57,15 @@ class V020BackgroundTest {
                 metrics=Metrics(cadence=60.0,resistance=12.0,speedMps=1.5,distanceM=(now-initial)*.0015,heartBpm=128,powerW=235.0),motionAt=now,heartAt=now)
         }
         main { c.dismissResult(); c.setDemo(false); c.display.floating(true); c.display.automaticFloating(true); sensor() }
-        scenario.onActivity { it.startControl() }
+        main { activity.startControl() }
         var until=SystemClock.elapsedRealtime()+30000
         while(!c.state.value.controlOnly && SystemClock.elapsedRealtime()<until) Thread.sleep(100)
         assertTrue(c.state.value.controlOnly); assertNull(c.state.value.session)
-        scenario.onActivity { it.startTraining() }
+        main { activity.startTraining() }
         until=SystemClock.elapsedRealtime()+30000
         while(c.state.value.session==null && SystemClock.elapsedRealtime()<until) Thread.sleep(100)
-        val id=c.state.value.session!!.id
+        main { c.setIdentityPolicy(policy) }
+        val id=checkNotNull(c.state.value.session) { "Training did not start: error=${c.state.value.error} pending=${c.pendingStart.value!=null}" }.id
         event("record-start id=$id; protocol=V1 synthetic state; no GATT attached; command count=0")
         device.pressHome(); screen("01-launcher")
         val started=SystemClock.elapsedRealtime(); var phase=0; var disconnected=false; var lastReport=0L
@@ -82,8 +101,25 @@ class V020BackgroundTest {
                     }
                     phase==6 && elapsed>=duration*2/3+8000 -> {
                         assertTrue(c.state.value.paused)
-                        scenario.onActivity { it.page.value=0; it.focusTraining.value=true; it.startActivity(Intent(it,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
-                        main { c.pauseResume() }; event("explicit resume"); device.pressHome(); phase++
+                        main {
+                            context.startActivity(Intent(context,MainActivity::class.java)
+                                .putExtra("training", true)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                        }
+                        main { c.pauseResume() }; event("explicit resume")
+                        val compact=By.desc(context.getString(R.string.expand_panel))
+                        val large=By.desc(context.getString(R.string.expanded_panel))
+                        assertTrue(device.wait(Until.hasObject(By.text(context.getString(R.string.finish_save))),20000))
+                        assertFalse("Returning to the workout must hide the compact panel",device.hasObject(compact))
+                        assertFalse("Returning to the workout must hide the expanded panel",device.hasObject(large))
+                        assertEquals(id,c.state.value.session?.id)
+                        assertFalse(c.state.value.paused)
+                        screen("04b-resumed")
+                        event("resumed original session without overlay")
+                        device.pressHome()
+                        assertTrue(device.wait(Until.hasObject(compact),20000))
+                        event("overlay shown again on Home")
+                        phase++
                     }
                 }
                 if(elapsed-lastReport>=60000) { lastReport=elapsed; event("checkpoint elapsed=${c.state.value.session?.elapsedMs} paused=${c.state.value.paused} service=${c.serviceStarted}"); File(root,"power.txt").writeText(device.executeShellCommand("dumpsys power")) }
@@ -111,7 +147,8 @@ class V020BackgroundTest {
             until=SystemClock.elapsedRealtime()+30000
             while(c.state.value.session!=null && SystemClock.elapsedRealtime()<until) Thread.sleep(100)
             main { c.dismissResult(); c.exitControl(); instrumentation.targetContext.stopService(Intent(instrumentation.targetContext,WorkoutService::class.java)) }
-            scenario.close()
+            main { activity.finishAndRemoveTask() }
+            instrumentation.waitForIdleSync()
         }
     }
 }

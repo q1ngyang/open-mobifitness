@@ -40,7 +40,7 @@ import org.openmobifitness.core.*
 
 @Composable internal fun FreeDashboard(activity: MainActivity,c: Controller,state: ExerciseState,link: LinkState) {
     var picker by remember { mutableStateOf(false) }
-    var finish by remember { mutableStateOf(false) }
+    var finishingId by rememberSaveable { mutableStateOf<String?>(null) }
     var editPresets by rememberSaveable { mutableStateOf(false) }
     val floating by c.display.floatingEnabled.collectAsStateWithLifecycle()
     val focused by activity.focusTraining
@@ -57,6 +57,7 @@ import org.openmobifitness.core.*
         val short=maxHeight<480.dp
         val wide=maxWidth>=700.dp && maxWidth>maxHeight || short && maxWidth>=520.dp
         val tablet=maxWidth>=600.dp && !short
+        val largeWindow=wide && maxHeight >= 680.dp && maxWidth >= 1000.dp
         Column(Modifier.fillMaxSize()) {
             WorkoutHeader(state,link,tablet,short,::back) { picker=true }
             if(state.error!=null) Surface(color=MaterialTheme.colorScheme.errorContainer) {
@@ -67,7 +68,7 @@ import org.openmobifitness.core.*
             }
             val metrics: @Composable ()->Unit = {
                 ConnectionStrip(activity,c,state,link,short)
-                LivePanel(c,state,short,tablet)
+                LivePanel(c,state,short,tablet,largeWindow)
             }
             val controls: @Composable ()->Unit = { ResistanceControls(activity,c,state,link,Modifier.fillMaxWidth(),tablet,false) { editPresets=true } }
             var origin by remember { mutableStateOf(Offset.Zero) }
@@ -94,22 +95,37 @@ import org.openmobifitness.core.*
                     else -> Column(Modifier.align(Alignment.TopCenter).fillMaxHeight().widthIn(max=720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { metrics(); controls(); Spacer(Modifier.height(2.dp)) }
                 }
             }
-            WorkoutDock(state,floating,tablet,short,c.canStart(),{ if(state.controlOnly) c.start() else c.pauseResume() },{ if(state.controlOnly) activity.exitControl() else finish=true },activity::minimize)
+            WorkoutDock(state,floating,tablet,short,c.canStart(),{ if(state.controlOnly) c.start() else c.pauseResume() },{ if(state.controlOnly) activity.exitControl() else finishingId = state.session?.id },activity::minimize)
         }
     }
     if(picker) MetricPicker(c) { picker=false }
     if(editPresets) ResistancePresetEditor(c,state) { editPresets=false }
-    if(finish) FormDialog(stringResource(R.string.finish_save),{ finish=false },{ c.finish(); finish=false },confirmLabel=stringResource(R.string.finish_save)) { Text(stringResource(R.string.finish_note)) }
+    if(finishingId != null && finishingId == state.session?.id) FormDialog(stringResource(R.string.finish_save),{ finishingId = null },{ if(finishingId != null && finishingId == c.state.value.session?.id) c.finish(); finishingId = null },confirmLabel=stringResource(R.string.finish_save)) { Text(stringResource(R.string.finish_note)) }
 }
 
 @Composable private fun ConnectionStrip(activity: MainActivity,c: Controller,state: ExerciseState,link: LinkState,short: Boolean) {
     var menu by remember { mutableStateOf(false) }
     OutlinedCard(Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=CardDefaults.outlinedCardColors(containerColor=MaterialTheme.colorScheme.surface)) {
         Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(start=12.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            if(!short) MachineGlyph(c.displayMachine(),Modifier.size(28.dp))
-            Text(if(state.demo) stringResource(R.string.demo) else link.name.ifBlank { machineName(c.displayMachine()) },Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
-            if(!c.canStart()) TextButton(onClick=activity::reconnect) { Text(stringResource(R.string.reconnect)) }
-            else Text(stringResource(R.string.connected),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+            val name=if(state.demo) stringResource(R.string.demo) else link.name.ifBlank { machineName(c.displayMachine()) }
+            val status: @Composable ()->Unit = {
+                if(!c.canStart()) TextButton(onClick=activity::reconnect) { Text(stringResource(R.string.reconnect)) }
+                else Text(stringResource(R.string.connected),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+            }
+            BoxWithConstraints(Modifier.weight(1f)) {
+                if(maxWidth/LocalDensity.current.fontScale<220.dp) {
+                    Column(Modifier.padding(vertical=6.dp)) {
+                        Text(name,style=MaterialTheme.typography.labelLarge)
+                        status()
+                    }
+                } else {
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        if(!short) MachineGlyph(c.displayMachine(),Modifier.size(28.dp))
+                        Text(name,Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
+                        status()
+                    }
+                }
+            }
             Box {
                 IconButton(onClick={ menu=true }) { Icon(Icons.Default.MoreVert,stringResource(R.string.devices)) }
                 DropdownMenu(menu,{ menu=false }) {
@@ -121,7 +137,7 @@ import org.openmobifitness.core.*
     }
 }
 
-@Composable private fun LivePanel(c: Controller,state: ExerciseState,short: Boolean,spacious: Boolean) {
+@Composable private fun LivePanel(c: Controller,state: ExerciseState,short: Boolean,spacious: Boolean,largeWindow: Boolean) {
     val context=LocalContext.current
     val selections by c.display.selections.collectAsStateWithLifecycle()
     val machineSelections by c.display.byMachine.collectAsStateWithLifecycle()
@@ -143,7 +159,7 @@ import org.openmobifitness.core.*
                 }
                 if(state.controlOnly) Text(stringResource(R.string.control_only_help),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 else {
-                    BasicText(WorkoutService.elapsed(state.session!!.elapsedMs),Modifier.fillMaxWidth().testTag("record-time"),style=MaterialTheme.typography.displayMedium.copy(color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontFeatureSettings="tnum"),maxLines=1,autoSize=TextAutoSize.StepBased(26.sp,if(short) 36.sp else 48.sp,1.sp))
+                    BasicText(WorkoutService.elapsed(state.session!!.elapsedMs),Modifier.fillMaxWidth().testTag("record-time"),style=MaterialTheme.typography.displayMedium.copy(color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold,fontFeatureSettings="tnum"),maxLines=1,autoSize=TextAutoSize.StepBased(26.sp,if(short) 36.sp else if(largeWindow) 80.sp else 48.sp,1.sp))
                     Text(stringResource(R.string.current_record),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if(state.frequencyHint!=RangePosition.UNAVAILABLE || state.heartHint!=RangePosition.UNAVAILABLE) FlowRow(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -153,7 +169,7 @@ import org.openmobifitness.core.*
             }
             val grid: @Composable (List<MetricId>)->Unit = { items -> BoxWithConstraints {
                 val font=LocalDensity.current.fontScale
-                val columns=if(maxWidth/font<260.dp) 1 else if(maxWidth/font>=420.dp) 3 else 2
+                val columns=metricColumns(maxWidth/font,items.size)
                 val gridLine=MaterialTheme.colorScheme.outlineVariant
                 Column {
                     items.chunked(columns).forEachIndexed { row,group ->
@@ -164,8 +180,8 @@ import org.openmobifitness.core.*
                         }) {
                             group.forEach { id -> key(id, state.session?.id) {
                                 val r=remember(id,state,imperial) { context.reading(id,c) }
-                                val numberSize=if(short) 34 else if(state.controlOnly && row==0) { if(spacious) 56 else 42 } else if(spacious) 40 else 36
-                                Column(Modifier.weight(1f).testTag("live-metric-${id.name}").padding(horizontal=12.dp,vertical=if(short) 6.dp else 10.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                                val numberSize=if(short) 34 else if(state.controlOnly && row==0) { if(spacious) 56 else 42 } else if(largeWindow) 48 else if(spacious) 40 else 36
+                                Column(Modifier.weight(1f).testTag("live-metric-${id.name}").padding(horizontal=12.dp,vertical=if(short) 6.dp else if(largeWindow) 16.dp else 10.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
                                     Text(r.label,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                     if(r.value==stringResource(R.string.not_recording)) Text(r.value,style=MaterialTheme.typography.titleMedium)
                                     else MetricValueLine((if(r.estimated) "≈" else "")+r.value,r.unit,numberSize)

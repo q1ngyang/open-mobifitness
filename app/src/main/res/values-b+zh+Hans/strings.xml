@@ -30,6 +30,8 @@
     <string name="resistance_percent" formatted="false">阻力百分比（%）</string>
     <string name="invalid_input">请检查名称、目标值及阻力百分比（0–100）。</string>
     <string name="minutes_format">%1$d 分钟</string>
+    <string name="one_stage">1 个阶段</string>
+    <string name="stage_details">查看阶段详情</string>
     <string name="stages_format">%1$d 个阶段</string>
     <string name="stage_format">第 %1$d / %2$d 阶段</string>
     <string name="resistance">阻力</string>
@@ -76,7 +78,7 @@
     <string name="export_backup">导出完整备份</string>
     <string name="import_file">导入 CSV 或备份</string>
     <string name="import_preview">导入预览</string>
-    <string name="import_summary">%1$d 次运动 · %2$d 条采样 · %3$d 套训练。相同记录跳过，冲突则取消整次导入。</string>
+    <string name="import_summary">%1$,d 次运动 · %2$,d 条采样 · %3$,d 套训练</string>
     <string name="import_done">导入完成</string>
     <string name="import_failed">导入未完成，请检查格式、关联记录和重复 ID。没有保存不完整数据。</string>
     <string name="io_failed">文件操作失败，请检查可用空间和访问权限。</string>

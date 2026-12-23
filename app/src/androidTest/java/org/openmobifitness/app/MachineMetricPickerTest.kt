@@ -25,7 +25,9 @@ class MachineMetricPickerTest {
             compose.onNodeWithText(compose.activity.getString(R.string.strokes)).assertDoesNotExist()
             compose.onNodeWithText(compose.activity.getString(R.string.stroke_rate)).assertDoesNotExist()
             compose.onNodeWithText(compose.activity.getString(R.string.step_rate)).assertDoesNotExist()
-            compose.onNodeWithText(compose.activity.getString(R.string.incline)).assertDoesNotExist()
+            val incline = compose.activity.getString(R.string.incline)
+            compose.onNodeWithTag("metric-choices").performScrollToNode(hasText(incline))
+            compose.onNodeWithText(incline).assertIsDisplayed()
             // The same state flow is updated by BLE model identification; no need to close/reopen the dialog.
             compose.runOnUiThread { c.setDemo(true,Machine.ROWER) }
             compose.onNodeWithText(compose.activity.getString(R.string.stroke_rate)).assertIsDisplayed()

@@ -19,17 +19,22 @@ class RecordsBrowserTest {
     private val case get()=InstrumentationRegistry.getArguments().getString("case","tablet")
     @Before fun seed() {
         compose.waitUntil(30000) { c.state.value.ready }
+        c.prepareRecordingFixture()
         runBlocking {
-            val dates=listOf(LocalDate.now().minusDays(1),LocalDate.of(oldYear,1,8),LocalDate.of(oldYear,8,18))
+            val dates=listOf(LocalDate.now(),LocalDate.of(oldYear,1,8),LocalDate.of(oldYear,8,18))
             c.repo.importArchive(Archive(dates.mapIndexed { i,d ->
                 val start=d.atTime(9,0).atZone(ZoneId.systemDefault()).toInstant()
-                Session(id=ids[i],start=start.toString(),end=start.plusSeconds(2400).toString(),device="Browser fixture $i",machine=Machine.ELLIPTICAL,protocol=Protocol.DEMO,status="completed",demo=true,elapsedMs=2400000,caloriesKcal=300.0,distanceM=5000.0,archived=i==1)
+                Session(ownerUserId=c.currentUser.value!!.id,id=ids[i],start=start.toString(),end=start.plusSeconds(2400).toString(),device="Browser fixture $i",machine=Machine.ELLIPTICAL,protocol=Protocol.DEMO,status="completed",demo=true,elapsedMs=2400000,caloriesKcal=300.0,distanceM=5000.0,archived=i==1)
             },emptyList()))
         }
         compose.runOnUiThread { c.dismissResult(); c.setTheme(if(case.contains("dark")) "dark" else "light"); compose.activity.page.value=1; compose.activity.focusTraining.value=false }
     }
     @After fun cleanUp() { runBlocking { ids.forEach { c.repo.deleteSession(it) } } }
     private fun expectCount(count: Int) {
+        val expected = hasText(compose.activity.getString(R.string.page_count,1,1,count))
+        compose.waitUntil(30000) { compose.onAllNodesWithTag("history-loading").fetchSemanticsNodes().isEmpty() }
+        if(compose.activity.resources.configuration.screenWidthDp<600)
+            compose.onNodeWithTag("history-list").performScrollToNode(expected)
         compose.waitUntil(30000) {
             compose.onAllNodesWithTag("history-loading").fetchSemanticsNodes().isEmpty() &&
                 compose.onAllNodesWithText(compose.activity.getString(R.string.page_count,1,1,count)).fetchSemanticsNodes().isNotEmpty()
@@ -42,11 +47,12 @@ class RecordsBrowserTest {
         File(dir,"alpha7-$case-$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }; bitmap.recycle()
     }
     @Test fun olderRecordsAreReachableWithoutArchiveActions() {
+        compose.onNodeWithContentDescription(compose.activity.getString(R.string.search_history)).performClick()
         compose.onNodeWithTag("history-search").performTextInput("Browser fixture")
         compose.onNodeWithTag("history-search").performImeAction(); expectCount(1)
         screenshot("history-browser")
         val narrow=compose.activity.resources.configuration.screenWidthDp<600
-        if(narrow) compose.onNodeWithTag("history-list").performScrollToIndex(1)
+        if(narrow) compose.onNodeWithTag("history-list").performScrollToNode(hasTestTag("all-records"))
         compose.onNodeWithTag("all-records").performClick(); expectCount(1)
         compose.onNodeWithTag("record-year").performClick()
         compose.onNodeWithText(oldYear.toString()).performClick(); expectCount(2)

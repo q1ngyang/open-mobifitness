@@ -23,8 +23,7 @@ import org.openmobifitness.core.Machine
         drawPath(path,color,style=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round))
     }
 }
-@Composable internal fun MachineGlyph(machine: Machine,modifier: Modifier=Modifier) {
-    val color=MaterialTheme.colorScheme.primary
+@Composable internal fun MachineGlyph(machine: Machine,modifier: Modifier=Modifier,color: androidx.compose.ui.graphics.Color=MaterialTheme.colorScheme.primary) {
     Canvas(modifier.size(24.dp)) {
         val scale=size.minDimension/24
         fun p(x: Float,y: Float)=Offset(x*scale,y*scale)

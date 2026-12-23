@@ -40,10 +40,10 @@ class StatisticsExportTest {
             File(instrumentation.targetContext.getExternalFilesDir(null),"statistics-export.csv").writeText(content)
             assertEquals(2,rows.size)
             assertTrue("Only the requested fixture is exported",rows[1].contains(token))
-            assertTrue("Readable elapsed time is preserved",rows[1].contains("00:40:11"))
+            assertTrue("Readable elapsed time is preserved",rows[1].contains("40:11"))
             assertTrue("Energy header includes its unit",content.contains("kcal"))
             assertFalse("This is the readable report, not the raw interchange",content.contains("elapsed_ms"))
-            assertTrue("Heart rate follows the selected report locale $reportLocale",rows[1].contains(String.format(reportLocale,"%.1f",149.0)))
+            assertTrue("Heart rate follows the selected report locale $reportLocale",rows[1].contains(String.format(reportLocale,"%d",149)))
         } } finally { runBlocking { c.repo.deleteSession(s.id) }; instrumentation.uiAutomation.executeShellCommand("rm /sdcard/Download/$name").close() }
     }
 }

@@ -45,7 +45,10 @@ internal fun profileLabel(user: UserProfile,users: List<UserProfile>): String = 
             else {
                 val chars=name.trim().codePoints().toArray(); val index=if(chars.size==2 && chars.first()== '小'.code) 1 else 0
                 val initial=chars.getOrNull(index)?.let { String(Character.toChars(it)) } ?: "·"
-                Text(initial,style=if(size>=64.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSecondaryContainer)
+                val style=if(size>=64.dp) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium
+                val limit=with(androidx.compose.ui.platform.LocalDensity.current) { (size*0.62f).toSp() }
+                val glyphSize=if(style.fontSize.value>limit.value) limit else style.fontSize
+                Text(initial,style=style,fontSize=glyphSize,lineHeight=glyphSize,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSecondaryContainer)
             }
         }
     }
@@ -54,8 +57,8 @@ internal fun profileLabel(user: UserProfile,users: List<UserProfile>): String = 
     val user by c.currentUser.collectAsStateWithLifecycle(); val state by c.state.collectAsStateWithLifecycle(); val maintenance by c.repo.maintenance.collectAsStateWithLifecycle()
     Surface(onClick=onClick,enabled=!c.identityLocked,shape=RoundedCornerShape(24.dp),color=MaterialTheme.colorScheme.surfaceContainerLow,modifier=Modifier.heightIn(min=48.dp).widthIn(max=160.dp).testTag("current-user")) {
         Row(Modifier.padding(horizontal=10.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-            UserAvatar(c,user?.name.orEmpty(),user?.avatar.orEmpty(),30.dp)
-            Text(state.session?.startedUserName ?: user?.name ?: stringResource(R.string.user_select),Modifier.weight(1f,false),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelLarge)
+            if(user!=null) UserAvatar(c,user?.name.orEmpty(),user?.avatar.orEmpty(),30.dp)
+            Text(state.session?.startedUserName ?: user?.name ?: stringResource(R.string.user_select),Modifier.weight(1f,false),maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelLarge)
             Icon(if(state.session!=null || maintenance) Icons.Default.Lock else Icons.Default.ArrowDropDown,null,Modifier.size(18.dp))
         }
     }
@@ -73,7 +76,7 @@ internal fun profileLabel(user: UserProfile,users: List<UserProfile>): String = 
                 if(compact) Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(16.dp)) { heading(); content(); footer() }
                 else Column(Modifier.padding(20.dp)) {
                     heading()
-                    Column(Modifier.weight(1f,false).verticalScroll(rememberScrollState()).padding(vertical=12.dp),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
+                    Column(Modifier.weight(1f,false).padding(vertical=12.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp),content=content)
                     footer()
                 }
             }
@@ -84,15 +87,20 @@ internal fun profileLabel(user: UserProfile,users: List<UserProfile>): String = 
 @Composable internal fun UserPicker(c: Controller,request: StartRequest?,onClose: ()->Unit,onManage: ()->Unit) {
     val users by c.repo.users.collectAsStateWithLifecycle(); val current by c.currentUser.collectAsStateWithLifecycle()
     var selected by rememberSaveable(request?.id) { mutableStateOf(current?.id.orEmpty()) }
+    var createdId by rememberSaveable(request?.id) { mutableStateOf<String?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     if(creating) {
-        UserEditor(c,null,request?.id,{ creating=false }) { created -> selected=created.id; creating=false }
+        UserEditor(c,null,request?.id,{ creating=false }) { created ->
+            createdId=created.id
+            selected=created.id
+            creating=false
+        }
         return
     }
     UserPanel(stringResource(R.string.user_select),onClose,footer={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(onClick={ if(request!=null) c.confirmStart(request.id,selected) else { c.switchUser(selected); onClose() } },enabled=users.any { it.id==selected && it.available },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("confirm-user")) { Text(stringResource(if(request==null) R.string.user_use else R.string.user_confirm_start)) }
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+            FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                 TextButton(onClick={ creating=true },modifier=Modifier.testTag("add-user")) { Icon(Icons.Default.Add,null); Text(stringResource(R.string.user_add)) }
                 if(request==null) TextButton(onClick=onManage) { Text(stringResource(R.string.user_manage)) }
                 else TextButton(onClick=onClose) { Text(stringResource(R.string.cancel)) }
@@ -101,7 +109,9 @@ internal fun profileLabel(user: UserProfile,users: List<UserProfile>): String = 
     }) {
         if(request!=null) Text(stringResource(R.string.user_start_help),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
         if(users.none { it.available }) Text(stringResource(R.string.user_empty),style=MaterialTheme.typography.bodyLarge)
-        users.filter { it.available }.forEach { user ->
+        // The editor returns to the top of this list. Keep the new selection
+        // visible for confirmation, without reordering rows on every tap.
+        users.filter { it.available }.sortedBy { it.id!=createdId }.forEach { user ->
             Surface(onClick={ selected=user.id },shape=RoundedCornerShape(18.dp),color=if(selected==user.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,border=BorderStroke(1.dp,if(selected==user.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),modifier=Modifier.fillMaxWidth().testTag("user-${user.id}")) {
                 Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
                     UserAvatar(c,user.name,user.avatar)

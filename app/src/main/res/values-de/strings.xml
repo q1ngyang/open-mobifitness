@@ -30,6 +30,8 @@
     <string name="resistance_percent" formatted="false">Widerstand (%)</string>
     <string name="invalid_input">Name, Ziele und Widerstand (0–100) prüfen.</string>
     <string name="minutes_format">%1$d Min.</string>
+    <string name="one_stage">1 Abschnitt</string>
+    <string name="stage_details">Abschnitt anzeigen</string>
     <string name="stages_format">%1$d Abschnitte</string>
     <string name="stage_format">Abschnitt %1$d / %2$d</string>
     <string name="resistance">Widerstand</string>
@@ -76,7 +78,7 @@
     <string name="export_backup">Vollständige Sicherung</string>
     <string name="import_file">CSV oder Sicherung importieren</string>
     <string name="import_preview">Import prüfen</string>
-    <string name="import_summary">%1$d Einheiten · %2$d Messwerte · %3$d Pläne. Identische Daten werden übersprungen, Konflikte brechen den Import ab.</string>
+    <string name="import_summary">Einheiten\u00a0%1$,d · Messwerte\u00a0%2$,d\nPläne\u00a0%3$,d</string>
     <string name="import_done">Import abgeschlossen</string>
     <string name="import_failed">Format, Verknüpfungen und doppelte IDs prüfen. Es wurden keine unvollständigen Daten gespeichert.</string>
     <string name="io_failed">Dateizugriff fehlgeschlagen. Speicherplatz und Berechtigungen prüfen.</string>
@@ -201,7 +203,7 @@
     <string name="next_metrics">Nächste Daten</string>
     <string name="pause_short">Pause</string>
     <string name="float_short">Fenster</string>
-    <string name="floating_settings">Schwebendes Bedienfeld</string>
+    <string name="floating_settings">Mini-Fenster</string>
     <string name="overlay_remaining">Noch %1$s</string>
     <string name="overlay_free_pace">Eigenes Tempo</string>
     <string name="overlay_pending">Warte auf Gerät</string>
@@ -224,7 +226,7 @@
     <string name="about">Über die App</string>
     <string name="display_settings_summary">Training und schwebende Fenster</string>
     <string name="estimation_summary">Gewicht und Ersatzschätzung</string>
-    <string name="data_management">Datenverwaltung</string>
+    <string name="data_management">Daten verwalten</string>
     <string name="data_management_summary">Sichern, importieren und exportieren</string>
     <string name="diagnostics_summary">Verbindungsprotokolle und Fehlersuche</string>
     <string name="feedback">Problem melden</string>
@@ -327,7 +329,7 @@
     <string name="preset_help">Bis zu vier Stufen für dieses Gerät speichern. Speichern ändert den Widerstand nicht.</string>
     <string name="preset_values">Stufen, durch Kommas getrennt</string>
     <string name="preset_empty">Noch keine Schnellstufen</string>
-    <string name="reset_overlay_position">Fensterposition zurücksetzen</string>
+    <string name="reset_overlay_position">Position zurücksetzen</string>
     <string name="actual_resistance">Tatsächlicher Widerstand</string>
     <string name="set_resistance">Eingestellter Widerstand</string>
     <string name="finish_save">Beenden und speichern</string>

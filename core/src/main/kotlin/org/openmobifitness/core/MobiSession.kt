@@ -299,7 +299,7 @@ class MobiSession(val protocol: Protocol, val name: String) {
     private fun huantong(data: ByteArray): Metrics? {
         require(data.size==12 && data[1].toInt()!=0)
         // Vendor concatenates hexadecimal bytes, then parses DECIMAL digits (packed BCD).
-        val digits="%X%02X".format(data[2],data[3])
+        val digits=(data[2].unsigned().toString(16)+data[3].unsigned().toString(16).padStart(2,'0')).uppercase()
         val value=digits.toDoubleOrNull() ?: 0.0
         lastMotion=true
         return bike(rpm(value))

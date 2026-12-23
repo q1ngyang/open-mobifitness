@@ -6,6 +6,10 @@
 
 Android 10 或以上，64 位设备（arm64；另提供 x86_64 以便模拟器测试）。界面支持简体中文、繁体中文、英语、日语、韩语、德语。
 
+iPhone 与 iPad 需要 iOS / iPadOS 16 及以上、arm64 和[本地自签](INSTALL.md)。iOS 首次公开发布，以下既有实机反馈来自 Android。iOS 已做协议回放及模拟器验证，真机蓝牙、锁屏持续采样和画中画仍需用户反馈。换平台后请重新搜索器材。
+
+v0.3.7 会合并同一轮扫描中来自同一设备的名称和服务，减少漏扫和器材被误分到心率附件的情况。仅广播名称时也会列出以 `MRH-`、`MBH-`、`MEH-`、`MTH-` 开头的候选。连接后再检查服务、型号和控制能力。设备出现在列表中不代表可以调阻。
+
 ## 哪些器材可以使用？
 
 **已有用户实机证据包括 MB-EP 系列 V1 椭圆机，以及 Issue #1 的 AT-R66146 协议反馈。** “代码已支持”不等于每个型号都试过，连接成功也不等于已收到运动数据。请先确认数据更新与相邻档位调节。
@@ -53,6 +57,10 @@ Android 10 或以上，64 位设备（arm64；另提供 x86_64 以便模拟器�
 ### Requirements
 
 Android 10 or later on a 64-bit device (arm64; x86_64 is also included for emulators). Interface languages: Simplified Chinese, Traditional Chinese, English, Japanese, Korean and German.
+
+iPhone and iPad require iOS / iPadOS 16 or later, arm64 and [local signing](INSTALL.md#english). This is the first public iOS release. Existing physical device reports below are from Android. iOS has protocol replay and simulator coverage. We welcome feedback on physical Bluetooth links, sampling while locked and Picture in Picture. Scan again after switching platforms.
+
+Version 0.3.7 combines names and services from the same device during one scan. This reduces missed equipment and confusion with heart-rate accessories. Name-only advertisements starting with `MRH-`, `MBH-`, `MEH-` or `MTH-` can appear as candidates. Actual controls depend on services and capabilities verified after connection.
 
 ### Which equipment works?
 

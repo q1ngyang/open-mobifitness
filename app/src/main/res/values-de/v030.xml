@@ -49,8 +49,8 @@
     <string name="history_export_scope">Alle passenden Aufzeichnungen exportieren</string>
     <string name="history_export_details">%1$d Aufzeichnungen, alle Seiten. Benutzer, Gerät, Quelle und Zeitraum werden beim Fortfahren festgelegt.</string>
     <string name="backup_all_users">Enthält alle Benutzer, Aufzeichnungen, Messwerte, Pläne, Profilbilder und persönlichen Einstellungen.</string>
-    <string name="backup_shared_optional">Gemeinsame Geräteeinstellungen einschließen</string>
-    <string name="backup_profile_summary">%1$d Benutzerprofile · %2$d entfernt</string>
+    <string name="backup_shared_optional">Geteilte Optionen mitsichern</string>
+    <string name="backup_profile_summary">Profile %1$d · Entfernt %2$d</string>
     <string name="backup_overwrite_profiles">Vorhandene Profile und persönliche Einstellungen überschreiben</string>
     <string name="backup_removed_priority">Der lokale Entfernungsstatus bleibt erhalten. Der aktuelle Trainingsbenutzer wird nicht gewechselt.</string>
     <string name="report_performance">Leistungswerte</string>

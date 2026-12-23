@@ -236,6 +236,94 @@ class ConnectionRecoveryTest {
         assertEquals("permission_revoked",client.state.value.failure);assertNull(gatt());advance(100_000)
         assertFalse(client.state.value.diagnostic.any { it.startsWith("connection_recovery:") })
     }
+    private fun report(name: String?, vararg services: Int, device: BluetoothDevice=remote, rssi: Int=-45) {
+        val chars=name.orEmpty().toByteArray()
+        val local=if(chars.isEmpty()) byteArrayOf() else byteArrayOf((chars.size+1).toByte(),9)+chars
+        val uuids=if(services.isEmpty()) byteArrayOf() else byteArrayOf((1+2*services.size).toByte(),3)+
+            services.flatMap { listOf(it.toByte(),(it shr 8).toByte()) }.toByteArray()
+        val bytes=local+uuids+byteArrayOf(0)
+        val record=ReflectionHelpers.callStaticMethod<ScanRecord>(ScanRecord::class.java,"parseFromBytes",
+            ReflectionHelpers.ClassParameter.from(ByteArray::class.java,bytes))
+        scanCallback().onScanResult(ScanSettings.CALLBACK_TYPE_ALL_MATCHES,ScanResult(device,record,rssi,1))
+        scheduler.runCurrent()
+    }
+    @Test fun nameOnlyCandidatesDoNotEnableMobiFtmsOrGuessAProtocol() {
+        client.scan()
+        for(prefix in listOf("MRH-","MBH-","MEH-","MTH-","meh-")) {
+            report(prefix+"01")
+            val name=client.found.value.single().name
+            assertEquals(prefix+"01",name)
+            assertFalse(org.openmobifitness.core.MobiProfiles.officialFtms(name))
+            assertEquals(org.openmobifitness.core.Protocol.UNKNOWN,
+                org.openmobifitness.core.MobiProfiles.select(name,emptySet()))
+        }
+        report("AT-X01",device=adapter.getRemoteDevice("00:11:22:33:44:77"))
+        assertEquals(1,client.found.value.size)
+    }
+    @Test fun laterServiceOnlyPacketPreservesIdentityAndNewExplicitNameReplacesIt() {
+        client.scan()
+        report("MOBI-E01",0xfff0)
+        report(null,0xfff0)
+        assertEquals("MOBI-E01",client.found.value.single().name)
+        report("MB-B01",0x1826)
+        report(null,0x1826)
+        assertEquals("MB-B01",client.found.value.single().name)
+    }
+    @Test fun rolesUseBothPacketsButNeverCrossAddressesOrScans() {
+        client.scan()
+        report(null,0x8800)
+        report(null,0x180d)
+        assertFalse(client.found.value.single().heart)
+        val other=adapter.getRemoteDevice("00:11:22:33:44:77")
+        report("HR",0x180d,device=other)
+        assertTrue(client.found.value.single { it.address==other.address }.heart)
+        report(null,0x1826,device=other)
+        assertFalse(client.found.value.single { it.address==other.address }.heart)
+        client.stopScan()
+        client.scan()
+        report("HR",0x180d)
+        assertTrue(client.found.value.single().heart)
+    }
+    @Test fun replaySingleAndFragmentedAdvertisements() {
+        client.scan()
+        val cases=requireNotNull(javaClass.getResourceAsStream("/scan-v037.tsv"))
+        val rows=cases.bufferedReader().use { it.readLines().drop(1) }
+        assertEquals(79,rows.size)
+        rows.forEachIndexed { index,line ->
+            val (id,name,services,role,expected)=line.split('\t')
+            val device=adapter.getRemoteDevice("00:11:22:33:55:$id")
+            val ids=services.split('+').filter { it.isNotEmpty() }.map { it.toInt(16) }
+            report(name,*ids.toIntArray(),device=device)
+            val row=client.found.value.singleOrNull { it.address==device.address }
+            val actual=when { row==null -> "filtered"; row.heart -> "heart"; else -> "equipment" }
+            assertEquals("case ${index+1}",role,actual)
+            assertEquals("case ${index+1}",expected,row?.name.orEmpty())
+        }
+        assertEquals(79L,client.scanTrace.reports.toLong())
+    }
+    @Test fun evictedAddressHasNeitherOldNameNorEquipmentHints() {
+        client.scan()
+        report("MB-B01",0x8800,rssi=-95)
+        repeat(80) {
+            report("MB-B01",0x8800,device=adapter.getRemoteDevice("00:11:22:33:55:%02X".format(it)))
+        }
+        assertEquals(80,client.found.value.size)
+        assertFalse(client.found.value.any { it.address==remote.address })
+        report(null,0x180d,rssi=-20)
+        assertEquals(FoundDevice(remote.address,"",-20,true),client.found.value.first())
+    }
+    @Test fun reconnectRetainsRequestedHeartRoleDespiteEquipmentHint() {
+        client.connect(target.copy(heart=true))
+        report("MB-B01",0x8800)
+        assertTrue(client.found.value.single().heart)
+        assertNotNull(gatt())
+    }
+    @Test fun reconnectRetainsEquipmentRoleDespiteHeartAdvertisement() {
+        client.connect(target)
+        report(null,0x180d)
+        assertFalse(client.found.value.single().heart)
+        assertNotNull(gatt())
+    }
     @Test fun scanQuotaDisplaysAnErrorAndRecoversAfterCooldown() {
         repeat(4) { client.scan();client.stopScan() }
         client.scan();assertFalse(client.scanning.value);assertEquals("scan_rate_limit",client.scanError.value)

@@ -8,6 +8,9 @@ body:
         可以只用中文或英文填写，不必翻译。标题写清现象，例如「椭圆机已连接，但频率一直为 —」。
         Write in Chinese or English; no translation needed. Use a specific title, e.g. “Elliptical connects but cadence stays blank”.
 
+        iOS 首次公开发布，欢迎反馈。请勿上传完整备份、个人资料或签名文件。
+        Feedback on the first public iOS release is welcome. Please omit backups, personal data and signing files.
+
         蓝牙问题请尽量附日志；界面问题附截图即可。不知道协议名称也没关系。
         For Bluetooth issues, a log helps; for screen issues, a screenshot is enough. You do not need to know the protocol.
   - type: dropdown
@@ -35,8 +38,8 @@ body:
     id: environment
     attributes:
       label: "3. App 和手机／平板版本 / App and phone/tablet versions"
-      description: "App 版本在「设置 → 关于 → OpenMOBI」；Android 版本在系统设置中。不知道的项目写「不清楚」即可。 / Find the app version under Settings → About → OpenMOBI, and Android in system settings. Write “unknown” if needed."
-      placeholder: "例如 / e.g. OpenMOBI 0.1.1 普通版 / regular · iQOO Pad 2 Pro · Android 16"
+      description: "App 版本在「设置 → 关于 → OpenMOBI」；Android、iOS 或 iPadOS 版本在系统设置中。不知道的项目写「不清楚」即可。 / Find the app version under Settings → About → OpenMOBI, and your Android, iOS or iPadOS version in system settings. Write “unknown” if needed."
+      placeholder: "例如 / e.g. OpenMOBI 0.3.7 普通版 / regular · iPhone 15 · iOS 18"
     validations:
       required: true
   - type: textarea

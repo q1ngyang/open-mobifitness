@@ -24,12 +24,14 @@ class LanguageLayoutTest {
         val variants=listOf("en","zh-Hans","zh-Hant","ja","ko","de")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             awaitCondition { c.state.value.ready }
-            scenario.onActivity { c.setDemo(true); c.select(Presets.all[2]); it.startTraining() }
+            c.prepareRecordingFixture()
+            scenario.onActivity { c.setDemo(true); c.select(recordingPlan("steady20")); it.startTraining() }
             awaitCondition { (c.state.value.session?.elapsedMs ?: 0)>2500 }
             val id=c.state.value.session!!.id
             scenario.onActivity { c.pauseResume() }
             awaitCondition { c.state.value.paused }
-            for(tag in variants) {
+            val original = c.prefs.getString("language","").orEmpty()
+            try { for(tag in variants) {
                 println("Checking layout: $layout $tag")
                 scenario.onActivity { it.setLanguage(tag) }
                 val requested=java.util.Locale.forLanguageTag(tag)
@@ -75,7 +77,8 @@ class LanguageLayoutTest {
                 }
                 assertEquals(id,c.state.value.session!!.id); assertTrue(c.state.value.paused)
             }
-            scenario.onActivity { c.finish() }
+            } finally { scenario.onActivity { it.setLanguage(original) } }
+            instrumentation.runOnMainSync { c.finish() }
             awaitCondition { c.state.value.session==null }
         }
     }

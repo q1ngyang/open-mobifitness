@@ -35,14 +35,11 @@ class BackupTransferTest {
         }
         prefs.edit().putString("theme","dark").putBoolean("imperial",true).putInt("target_cadence",27).commit()
         val digest=digest(repo.db)
-        // Keep local evidence on the configured development disk, while hosted CI
-        // uses its own temporary workspace instead of requiring a local-only variable.
-        val evidence=System.getenv("DEV_TEMP_BASE")?.let {
-            File(it,"work/openmobi-v030-implementation/evidence/large-backup").apply { check(isDirectory || mkdirs()) }
-        } ?: java.nio.file.Files.createTempDirectory(
-            File(System.getenv("RUNNER_TEMP") ?: System.getenv("TMPDIR") ?: System.getProperty("java.io.tmpdir")).toPath(),
-            "openmobi-backup-test-"
-        ).toFile()
+        // Debug and Release runs must never overwrite an earlier batch or each other.
+        val parent=System.getenv("DEV_TEMP_BASE")?.let { File(it,"tmp") }
+            ?: File(System.getenv("RUNNER_TEMP") ?: System.getenv("TMPDIR") ?: System.getProperty("java.io.tmpdir"))
+        val evidence=java.nio.file.Files.createTempDirectory(parent.toPath(),"openmobi-backup-test-").toFile()
+        println("Synthetic backup: $evidence")
         val file=File(evidence,"360001-samples-v8.zip")
         file.outputStream().use { BackupTransfer.export(repo,it,"""{"version":1,"groups":["APPEARANCE"],"values":{"theme":"dark","imperial":true,"target_cadence":27}}""") }
         assertTrue("compressed backup must also exceed old 32 MiB limit: ${file.length()}",file.length()>32*1024*1024)

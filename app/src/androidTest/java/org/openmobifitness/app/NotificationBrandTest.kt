@@ -95,6 +95,7 @@ class NotificationBrandTest {
             }
             try {
                 await { c.state.value.ready }
+                c.prepareRecordingFixture()
                 val before=runBlocking { c.repo.db.records().sessionCount() }
                 scenario.onActivity { c.dismissResult(); c.exitControl(); c.setDemo(false); c.display.automaticFloating(false); c.ble.state.value=ready; it.startControl() }
                 await { c.state.value.controlOnly }
@@ -129,7 +130,13 @@ class NotificationBrandTest {
                 await { !c.state.value.paused }
                 scenario.onActivity { c.finish() }
                 await { c.state.value.session==null }
-                capture(R.string.control_only,"06-return-control")
+                assertFalse(c.state.value.inUse)
+                capture(R.string.notification_ready,"06-ready")
+                assertEquals(listOf(text(R.string.notification_open)),current().actions.map { it.title.toString() })
+                clickAction(R.string.notification_ready,R.string.notification_open)
+                scenario.onActivity { c.dismissResult(); it.startControl() }
+                await { c.state.value.controlOnly }
+                capture(R.string.control_only,"07-control")
                 clickAction(R.string.control_only,R.string.disconnect)
                 await { !c.state.value.inUse && !c.serviceStarted }
             } catch(error: Throwable) {
@@ -174,6 +181,7 @@ class NotificationBrandTest {
             }
             try {
                 awaitState { controller.state.value.ready }
+                controller.prepareRecordingFixture()
                 scenario.onActivity { a ->
                     val c=(a.application as OpenMobiApp).controller
                     c.dismissResult(); c.exitControl(); c.setDemo(false)

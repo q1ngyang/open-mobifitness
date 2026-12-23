@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -18,6 +20,7 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.openmobifitness.app.*
 import org.openmobifitness.app.data.AppLog
 import kotlin.math.abs
@@ -39,12 +42,27 @@ class WorkoutService : Service() {
     private var lastNotificationKey: List<String>?=null
     private var idleStopRequested=false
     private var foreground=false
+    // A service intent from onResume can arrive after the first workout frame.
+    // Dismiss our window before that frame, including returns via the launcher.
+    private val activityEvents=object: Application.ActivityLifecycleCallbacks {
+        override fun onActivityStarted(activity: Activity) { if(activity is MainActivity) hidePanel() }
+        override fun onActivityCreated(activity: Activity,state: Bundle?) {}
+        override fun onActivityResumed(activity: Activity) {}
+        override fun onActivityPaused(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity,state: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
     private val powerReceiver=object: BroadcastReceiver() {
-        override fun onReceive(context: Context?,intent: Intent?) { logState("power:${intent?.action}") }
+        override fun onReceive(context: Context?,intent: Intent?) {
+            if(intent?.action==Intent.ACTION_SCREEN_ON || intent?.action==Intent.ACTION_USER_PRESENT) refreshPanel()
+            logState("power:${intent?.action}")
+        }
     }
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onCreate() {
         super.onCreate(); controller.connectionServiceStatus="starting"
+        application.registerActivityLifecycleCallbacks(activityEvents)
         savedX=dp(12); savedY=dp(64)
         val localized=localized()
         wakeLock=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"OpenMOBI:connection").apply { setReferenceCounted(false) }
@@ -58,6 +76,8 @@ class WorkoutService : Service() {
             combine(controller.ble.state,controller.heart.state) { equipment,heart -> equipment.phase to heart.phase }
                 .distinctUntilChanged().collect { updateWakeLock(); logState("links") }
         }
+        // A pause or resume must not wait for the periodic value refresh.
+        serviceScope.launch { controller.state.map { it.mode }.distinctUntilChanged().collect { refreshPanel() } }
         serviceScope.launch { while(isActive) { refresh(); delay(1000) } }
     }
     override fun onStartCommand(intent: Intent?,flags: Int,startId: Int): Int {
@@ -237,7 +257,7 @@ class WorkoutService : Service() {
         hidePanel(); showPanel()
     }
     private fun refresh() {
-        val s=controller.state.value; val c=localized()
+        val s=controller.state.value
         if(s.hintEvent!=lastHintEvent) {
             lastHintEvent=s.hintEvent
             if(s.inUse && !s.paused && !s.hintsMuted) {
@@ -248,8 +268,26 @@ class WorkoutService : Service() {
         }
         if(!s.inUse && !s.starting && controller.ble.state.value.phase=="disconnected" && controller.heart.state.value.phase=="disconnected" && SystemClock.elapsedRealtime()-createdAt>10_000) { stopIfIdle(); return }
         updateWakeLock()
-        if(!s.inUse || !controller.display.floatingEnabled.value) hidePanel()
+        refreshPanel()
+        if(foreground) {
+            val current=notification(); val key=notificationKey(current)
+            // Keep native controls stable for touch and accessibility. SystemUI
+            // advances the active chronometer; state/action changes still update.
+            if(key!=lastNotificationKey) {
+                getSystemService(NotificationManager::class.java).notify(7,current)
+                lastNotificationKey=key
+            }
+        }
+    }
+    private fun refreshPanel() {
         panel?.let { view ->
+            if(!controller.state.value.inUse || !controller.display.floatingEnabled.value) { hidePanel(); return }
+            val c=localized()
+            // On Android 10–12 the existing panel can still hold the old locale.
+            if(Build.VERSION.SDK_INT < 33 && view.context.resources.configuration.locales != c.resources.configuration.locales) {
+                rebuild()
+                return
+            }
             val model=c.overlayPresentation(controller,expanded)
             view.bind(model)
             parameters?.let { params ->
@@ -265,15 +303,6 @@ class WorkoutService : Service() {
                 }
             }
         }
-        if(foreground) {
-            val current=notification(); val key=notificationKey(current)
-            // Keep native controls stable for touch and accessibility. SystemUI
-            // advances the active chronometer; state/action changes still update.
-            if(key!=lastNotificationKey) {
-                getSystemService(NotificationManager::class.java).notify(7,current)
-                lastNotificationKey=key
-            }
-        }
     }
     private fun hidePanel() { panel?.let { runCatching { wm.removeView(it) } }; panel=null; parameters=null }
     private fun stopIfIdle() {
@@ -287,6 +316,7 @@ class WorkoutService : Service() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) { super.onConfigurationChanged(newConfig); restorePosition=true; if(panel!=null) { hidePanel(); showPanel() } }
     override fun onDestroy() {
         logState("destroyed:idle=$idleStopRequested")
+        application.unregisterActivityLifecycleCallbacks(activityEvents)
         hidePanel(); serviceScope.cancel(); unregisterReceiver(powerReceiver)
         if(wakeLock?.isHeld==true) wakeLock?.release()
         foreground=false

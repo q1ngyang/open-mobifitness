@@ -1,4 +1,5 @@
 package org.openmobifitness.core
+import kotlin.math.pow
 
 /** Optional type-1 formulas present in both APKs. Default live sessions use type-0.
  * Preserve the vendor's integer table indexing and potentially negative outputs;
@@ -14,6 +15,6 @@ object AlternateCalculations {
     }
     fun power(rpm: Double, level: Int, maximum: Int) = caloriesPerHour(rpm,level,maximum)/4
     fun caloriesPerSecond(rpm: Double, level: Int, maximum: Int) = caloriesPerHour(rpm,level,maximum)/3600
-    fun rowingPower(speedMps: Double, model: Int=0) = if(model==0) 2.8/Math.pow(1.0/speedMps,3.0) else speedMps*66.6-95
+    fun rowingPower(speedMps: Double, model: Int=0) = if(model==0) 2.8/(1.0/speedMps).pow(3.0) else speedMps*66.6-95
     fun rowingCaloriesPerSecond(power: Double, model: Int=0) = if(power>0 && model!=0) (power*3.5+50)/3600 else 0.0
 }

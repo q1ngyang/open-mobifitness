@@ -62,13 +62,14 @@ internal fun connectionFailure(reason: String)=when {
         PageTitle(stringResource(R.string.devices))
         BoxWithConstraints(Modifier.weight(1f)) {
             val wide=maxWidth/androidx.compose.ui.platform.LocalDensity.current.fontScale>=780.dp || (maxWidth/androidx.compose.ui.platform.LocalDensity.current.fontScale>=600.dp && maxHeight<440.dp)
+            val compactHeading=maxWidth/androidx.compose.ui.platform.LocalDensity.current.fontScale<210.dp
             val connection: @Composable ()->Unit = {
                 SettingsGroup(stringResource(R.string.equipment_connection)) {
                     Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)) {
-                            Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.primaryContainer) { MachineGlyph(link.machine.takeUnless { it==Machine.UNKNOWN } ?: Machine.ELLIPTICAL,Modifier.padding(14.dp)) }
+                            if(!compactHeading) Surface(shape=RoundedCornerShape(14.dp),color=MaterialTheme.colorScheme.primaryContainer) { MachineGlyph(link.machine.takeUnless { it==Machine.UNKNOWN } ?: Machine.ELLIPTICAL,Modifier.padding(14.dp)) }
                             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                                Text(saved.firstOrNull { it.address==link.address }?.note?.takeIf { it.isNotBlank() } ?: if(link.name.isBlank()) stringResource(R.string.connect_equipment) else link.name,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                Text(saved.firstOrNull { it.address==link.address }?.note?.takeIf { it.isNotBlank() } ?: if(link.name.isBlank()) stringResource(if(compactHeading) R.string.connect else R.string.connect_equipment) else link.name,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                                 Text(stringResource(connectionStatus(link))+(if(link.protocol==Protocol.UNKNOWN) "" else " · ${link.protocol}"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -93,7 +94,12 @@ internal fun connectionFailure(reason: String)=when {
                             link.failure?.let { Text(stringResource(connectionFailure(it)),Modifier.testTag("connection-failure"),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.error) }
                             Text(stringResource(R.string.scan_help),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                             FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                Button(onClick=activity::scan,enabled=!scanning) { Icon(Icons.Default.Search,null); Spacer(Modifier.width(6.dp)); Text(stringResource(if(scanning) R.string.scanning else R.string.scan)) }
+                                Button(onClick={ if(scanning) c.ble.stopScan() else activity.scan() },
+                                    modifier=Modifier.heightIn(min=48.dp).testTag("equipment-scan")) {
+                                    Icon(if(scanning) Icons.Default.Close else Icons.Default.Search,null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(if(scanning) R.string.stop_scan else R.string.scan))
+                                }
                                 if(c.prefs.contains("last_address")) OutlinedButton(onClick=activity::reconnect,enabled=state.session==null || !state.demo) { Text(stringResource(R.string.reconnect)) }
                             }
                         }
@@ -131,7 +137,7 @@ internal fun connectionFailure(reason: String)=when {
             val nearbyHeader: @Composable ()->Unit = {
                 FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.nearby_devices),Modifier.align(Alignment.CenterVertically),style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
-                    TextButton(onClick={ if(scanning) c.ble.stopScan() else activity.scan() },enabled=scanning || !link.connectionPending) { Icon(if(scanning) Icons.Default.Close else Icons.Default.Refresh,null,Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text(stringResource(if(scanning) R.string.stop_scan else R.string.scan)) }
+                    if(link.phase!="disconnected") TextButton(onClick={ if(scanning) c.ble.stopScan() else activity.scan() },enabled=scanning || !link.connectionPending,modifier=Modifier.heightIn(min=48.dp)) { Icon(if(scanning) Icons.Default.Close else Icons.Default.Refresh,null,Modifier.size(18.dp)); Spacer(Modifier.width(5.dp)); Text(stringResource(if(scanning) R.string.stop_scan else R.string.scan)) }
                 }
                 if(scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
             }

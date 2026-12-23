@@ -7,6 +7,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -65,7 +67,9 @@ import org.openmobifitness.core.*
         }) {
                 Text(stringResource(R.string.preset_help),style=MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.range_format,WorkoutService.number(range.min),WorkoutService.number(range.max)))
-                OutlinedTextField(input,{ input=it; invalid=false },label={ Text(stringResource(R.string.preset_values)) },isError=invalid,modifier=Modifier.fillMaxWidth().testTag("preset-input"),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Text))
+                val label=stringResource(R.string.preset_values)
+                Text(label,style=MaterialTheme.typography.labelLarge)
+                OutlinedTextField(input,{ input=it; invalid=false },isError=invalid,modifier=Modifier.fillMaxWidth().testTag("preset-input").semantics { contentDescription=label },keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Text))
                 if(invalid) Text(stringResource(R.string.invalid_presets),color=MaterialTheme.colorScheme.error)
         }
 }
@@ -122,7 +126,9 @@ private val frequencyMachines=listOf(Machine.ELLIPTICAL,Machine.BIKE,Machine.ROW
  * area so large fonts cannot push Save and Cancel behind the keyboard. */
 @Composable internal fun FormDialog(title: String,close: ()->Unit,save: ()->Unit,confirmLabel: String?=null,content: @Composable ColumnScope.()->Unit) {
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
-        BoxWithConstraints(Modifier.widthIn(max=560.dp).fillMaxWidth(.94f).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),contentAlignment=Alignment.Center) {
+        // Keep the host height independent of its content. Otherwise on API 29
+        // IME insets can change the wrap-content window that produced them.
+        BoxWithConstraints(Modifier.fillMaxHeight().widthIn(max=560.dp).fillMaxWidth(.94f).windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),contentAlignment=Alignment.Center) {
             // Use the space above the keyboard, including in a tall split window.
             val shortWindow=maxHeight<480.dp
             Surface(Modifier.padding(vertical=if(shortWindow) 4.dp else 16.dp),shape=MaterialTheme.shapes.extraLarge,color=MaterialTheme.colorScheme.surfaceContainerHigh) {

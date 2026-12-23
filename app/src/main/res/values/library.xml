@@ -61,4 +61,7 @@
     <string name="next_page">Next page</string>
     <string name="stats_demo_count">Includes %1$d demo workouts.</string>
     <string name="export_exchange">Export exchange CSV (for import)</string>
+    <string name="compact_search">Search</string>
+    <string name="compact_today">Today</string>
+    <string name="compact_plans">Plans</string>
 </resources>

@@ -4,7 +4,7 @@
 
 ## 安装与连接
 
-1. 从[下载页](https://github.com/q1ngyang/open-mobifitness/releases/latest)选择不带 `debug` 的 APK。需要 Android 10 或以上的 64 位设备。
+1. 在[下载页](https://github.com/q1ngyang/open-mobifitness/releases/latest)选择不带 `debug` 的普通版。Android 10 及以上的 64 位设备使用 APK。iPhone 和 iPad 从系统 16 起支持，下载 IPA 后按[校验和自签步骤](INSTALL.md)安装。
 2. 关闭官方 App 或其他正在连接器材的应用，唤醒器材，并打开手机／平板的蓝牙。
 3. 在 OpenMOBI「设备」页搜索并连接，允许系统提示的蓝牙权限。Android 10–11 还需要位置权限及系统定位开关；App 不记录位置。
 4. 连接后轻踩几秒，确认频率、当前阻力有反馈，再试着升降一档。若没有反馈，先看[连接帮助](HELP.md)。
@@ -35,9 +35,11 @@
 
 ## 一边看视频，一边运动
 
-到「设置 → 悬浮窗」允许显示在其他应用上层。悬浮功能与自动显示默认开启，可以在这里关闭。
+**Android** 到「设置 → 悬浮窗」允许显示在其他应用上层。悬浮功能与自动显示默认开启，可以在这里关闭。
 
 仅控制或记录时切到桌面或其他应用会显示小窗；点小窗展开控制面板，可调阻、暂停或返回运动页。拖动面板可移动位置，横屏和竖屏分别记住相对位置；可在悬浮设置恢复默认位置。运动页、小窗和大窗的指标在「设置 → 显示内容」分别选择。
+
+**iOS / iPadOS** 在「设置 → 画中画」或运动页气泡里选择「实时」或「展开」。连接并记录中，系统允许自动画中画时，切出应用会按上次的模式显示。手动开启后仍需上划或按主屏幕按钮离开应用。点系统还原按钮回到原训练，关闭小窗只停止展示。调阻、暂停和结束请回到应用内操作。
 
 ## 可选的方案提示
 
@@ -58,13 +60,13 @@
 
 ## 更新
 
-到「设置 → 关于 → OpenMOBI」打开关于页并检查更新，或直接访问[下载页](https://github.com/q1ngyang/open-mobifitness/releases/latest)。安装同一类型的新版本可保留原数据，无需先卸载。普通版与 Debug 版的数据不会自动互相复制。
+到「设置 → 关于 → OpenMOBI」打开关于页并检查更新，或直接访问[下载页](https://github.com/q1ngyang/open-mobifitness/releases/latest)。升级前先备份，沿用原版本类型和签名身份覆盖安装。iOS 更新时请沿用原团队和实际应用标识。普通版与 Debug 版的数据不会自动互相复制。
 
 ## English
 
 ### Install and connect
 
-1. Choose the APK **without `debug`** from the [download page](https://github.com/q1ngyang/open-mobifitness/releases/latest). You need Android 10 or later on a 64-bit device.
+1. On the [download page](https://github.com/q1ngyang/open-mobifitness/releases/latest), choose a file **without `debug`**. Use the APK for 64-bit Android 10 or later. For iOS / iPadOS 16 or later, [verify and sign the IPA](INSTALL.md#english).
 2. Close the original app or any other app connected to the equipment. Wake the equipment and enable Bluetooth on your phone/tablet.
 3. Search and connect on OpenMOBI's Devices tab. Allow Bluetooth permissions when prompted. Android 10–11 also requires location permission and the system location switch; OpenMOBI does not record your location.
 4. Move gently for a few seconds and look for cadence and resistance readings, then try changing resistance by one level. If readings are missing, see [connection help](HELP.md#english).
@@ -95,7 +97,9 @@ Save up to four resistance presets for the current equipment. Editing presets do
 
 ### Watch while you exercise
 
-In Settings → Floating panel, allow display over other apps. The panel and automatic display are on by default and can be switched off here.
+**iOS / iPadOS** — Choose Live or Expanded in Settings → Picture in Picture or from the workout popover. When connected and recording, switching apps can open the last selected mode if the system allows automatic PiP. After starting PiP manually, use the Home gesture or button to leave the app. Restore the window to return to the same workout. Closing the window only dismisses the display. Use the app for resistance, pause and finish.
+
+**Android** — In Settings → Floating panel, allow display over other apps. The panel and automatic display are on by default and can be switched off here.
 
 Going home or switching apps during control-only use or recording shows the compact panel. Tap it for resistance controls, pause and return-to-workout actions; drag to move it. Relative positions are remembered separately for portrait and landscape; reset them in Floating panel settings. Choose metrics separately for the workout screen and both panel sizes in Settings → Display settings.
 
@@ -118,4 +122,4 @@ Hints compare readings with your entered range without inferring personal zones,
 
 ### Updates
 
-Open the OpenMOBI row under Settings → About to check for updates, or visit the [download page](https://github.com/q1ngyang/open-mobifitness/releases/latest). Install a newer APK of the same app type over the existing one to keep your data. The regular and Debug apps do not copy data between each other automatically.
+Open the OpenMOBI row under Settings → About to check for updates, or visit the [download page](https://github.com/q1ngyang/open-mobifitness/releases/latest). Back up before upgrading. Keep the same edition and signing identity. On iOS, reuse your team and actual bundle ID. The regular and Debug apps do not copy data between each other automatically.

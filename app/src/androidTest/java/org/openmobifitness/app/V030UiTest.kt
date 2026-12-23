@@ -21,7 +21,7 @@ class V030UiTest {
     private val args get()=InstrumentationRegistry.getArguments()
     private val layout get()=args.getString("case","phone")
     private val addedName get()="Alexandra "+layout.take(10)
-    private val a=UUID.nameUUIDFromBytes("v030-ui-a".toByteArray()).toString()
+    private lateinit var a: String
     private val b=UUID.nameUUIDFromBytes("v030-ui-b".toByteArray()).toString()
     private fun id(machine: Machine)=UUID.nameUUIDFromBytes("v030-ui-${machine.name}".toByteArray()).toString()
     private fun SemanticsNodeInteraction.reveal(): SemanticsNodeInteraction = apply { if(runCatching { assertIsDisplayed() }.isFailure) performScrollTo() }
@@ -58,7 +58,8 @@ class V030UiTest {
         runBlocking {
             if(c.state.value.session!=null) c.finish().join()
             c.repo.users.value.firstOrNull { it.name==addedName }?.let { c.repo.removeUser(c.repo.removalPreview(it.id),true,true) }
-            c.repo.saveUser(UserProfile(a,"小林",weightKg=65.0)); c.repo.saveUser(UserProfile(b,"小夏"))
+            a=c.ensureLayoutUser()
+            c.repo.saveUser(UserProfile(b,"小夏"))
             c.switchUser(a).join()
             Machine.entries.filter { it !in setOf(Machine.UNKNOWN,Machine.HEART) }.forEachIndexed { index,machine ->
                 c.repo.deleteSession(id(machine))
@@ -77,7 +78,16 @@ class V030UiTest {
     @After fun cleanup() { compose.runOnUiThread { c.cancelStart(); c.userPicker.value=false; c.dismissResult() }; runBlocking { if(c.state.value.session!=null) c.finish().join() } }
     @Test fun responsivePagesAndTypedPlanDraft() {
         compose.onNodeWithTag("free-training-card").assertExists(); screen("01-home")
-        compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("plan-warmup_elliptical"))
+        val library = compose.onNodeWithTag("plan-library")
+        library.performScrollToIndex(0)
+        library.performScrollToNode(hasTestTag("plan-equipment"))
+        compose.onNodeWithTag("plan-equipment").performClick()
+        compose.onAllNodesWithText(text(R.string.machine_elliptical)).onLast().performClick()
+        library.performScrollToNode(hasTestTag("plan-search"))
+        val warmup=recordingPlan("warmup")
+        compose.onNodeWithTag("plan-search").performTextReplacement(compose.activity.workoutName(warmup))
+        compose.onNodeWithTag("plan-search").performImeAction()
+        library.performScrollToNode(hasTestTag("plan-warmup_elliptical"))
         screen("02-plan-grid")
         if(args.getString("expectedColumns")!=null) {
             val expected=args.getString("expectedColumns")!!.toInt()
@@ -121,9 +131,9 @@ class V030UiTest {
     @Test fun refinementScreensAndSixMetrics() {
         val ids=listOf(MetricId.CADENCE,MetricId.HEART,MetricId.DISTANCE,MetricId.CALORIES,MetricId.POWER,MetricId.SPEED)
         val cfg=compose.activity.resources.configuration
-        compose.runOnUiThread { c.ble.state.value=org.openmobifitness.app.ble.LinkState(name="MB-EP-177258 · UI fixture",address="00:00:00:03:00:01",phase="ready",machine=Machine.ELLIPTICAL,protocol=Protocol.V1,range=ResistanceRange(1.0,24.0),writable=true) }
+        compose.runOnUiThread { c.setDemo(false); c.ble.state.value=org.openmobifitness.app.ble.LinkState(name="MB-EP-177258 · UI fixture",address="00:00:00:03:00:01",phase="ready",machine=Machine.ELLIPTICAL,protocol=Protocol.V1,range=ResistanceRange(1.0,24.0),writable=true) }
         page(2); screen("refine-devices")
-        compose.runOnUiThread { c.ble.state.value=org.openmobifitness.app.ble.LinkState() }
+        compose.runOnUiThread { c.ble.state.value=org.openmobifitness.app.ble.LinkState(); c.setDemo(true) }
         page(3); compose.onNodeWithTag("setting-theme").assertIsDisplayed(); screen("refine-settings")
         page(1)
         compose.waitUntil(30000) { compose.onAllNodesWithTag("history-loading").fetchSemanticsNodes().isEmpty() }
@@ -139,6 +149,8 @@ class V030UiTest {
         compose.waitUntil(60000) { c.state.value.session!=null }
         compose.onNodeWithTag("finish").assertIsDisplayed()
         if(cfg.screenWidthDp>=1200 && cfg.fontScale<=1.1f) ids.forEach { compose.onNodeWithTag("live-metric-${it.name}").assertIsDisplayed() }
+        // The incoming page is composed before the navigation slide finishes.
+        compose.mainClock.advanceTimeBy(700)
         screen("refine-free")
         runBlocking { c.finish().join() }; page(0)
         compose.runOnUiThread { c.select(WorkoutPolicy.templates(Machine.ELLIPTICAL).first { it.id=="steady20_elliptical" }); compose.activity.startTraining() }
@@ -162,9 +174,19 @@ class V030UiTest {
         assertTrue("Quick levels stay on one row at every tested width/font",presetBounds.all { kotlin.math.abs(it.top-presetBounds.first().top)<1f })
         runBlocking { c.finish().join() }; page(0)
         compose.runOnUiThread { c.setDemo(false); c.select(null) }
-        compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("plan-warmup_elliptical"))
+        val library = compose.onNodeWithTag("plan-library")
+        library.performScrollToIndex(0)
+        library.performScrollToNode(hasTestTag("plan-equipment"))
+        compose.onNodeWithTag("plan-equipment").performClick()
+        compose.onAllNodesWithText(text(R.string.machine_elliptical)).onLast().performClick()
+        library.performScrollToNode(hasTestTag("plan-search"))
+        val warmup=recordingPlan("warmup")
+        compose.onNodeWithTag("plan-search").performTextReplacement(compose.activity.workoutName(warmup))
+        compose.onNodeWithTag("plan-search").performImeAction()
+        library.performScrollToNode(hasTestTag("plan-warmup_elliptical"))
         compose.onNodeWithTag("plan-warmup_elliptical").performClick()
-        compose.onNodeWithTag("start-plan").assertTextContains(text(R.string.plan_device_disconnected))
+        compose.onNodeWithText(text(R.string.plan_device_disconnected)).assertIsDisplayed()
+        compose.onNodeWithTag("start-plan").assertTextContains(text(R.string.connect_equipment))
         screen("refine-disconnected")
         compose.onNodeWithTag("start-plan").performClick()
         assertEquals(2,compose.activity.page.value)
@@ -189,14 +211,33 @@ class V030UiTest {
         compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("plan-equipment"))
         compose.onNodeWithTag("plan-equipment").performClick()
         compose.onNode(hasText(text(R.string.machine_elliptical)) and hasAnyAncestor(isPopup())).performClick()
-        compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("plan-warmup_elliptical")); compose.onNodeWithTag("plan-warmup_elliptical").performClick()
-        compose.onNodeWithTag("start-plan").assertTextContains(text(R.string.plan_device_mismatch))
+        val library = compose.onNodeWithTag("plan-library")
+        library.performScrollToIndex(0)
+        library.performScrollToNode(hasTestTag("plan-equipment"))
+        compose.onNodeWithTag("plan-equipment").performClick()
+        compose.onAllNodesWithText(text(R.string.machine_elliptical)).onLast().performClick()
+        library.performScrollToNode(hasTestTag("plan-search"))
+        val warmup=recordingPlan("warmup")
+        compose.onNodeWithTag("plan-search").performTextReplacement(compose.activity.workoutName(warmup))
+        compose.onNodeWithTag("plan-search").performImeAction()
+        library.performScrollToNode(hasTestTag("plan-warmup_elliptical")); compose.onNodeWithTag("plan-warmup_elliptical").performClick()
+        compose.onNodeWithText(text(R.string.plan_device_mismatch)).assertIsDisplayed()
+        compose.onNodeWithTag("start-plan").assertTextContains(text(R.string.connect_equipment))
         screen("refine-mismatch"); compose.onNodeWithTag("start-plan").performClick(); assertEquals(2,compose.activity.page.value)
     }
 
     @Test fun matrixScreens() {
         screen("matrix-home")
-        compose.onNodeWithTag("plan-library").performScrollToNode(hasTestTag("plan-warmup_elliptical")); screen("matrix-cards")
+        val library = compose.onNodeWithTag("plan-library")
+        library.performScrollToIndex(0)
+        library.performScrollToNode(hasTestTag("plan-equipment"))
+        compose.onNodeWithTag("plan-equipment").performClick()
+        compose.onAllNodesWithText(text(R.string.machine_elliptical)).onLast().performClick()
+        library.performScrollToNode(hasTestTag("plan-search"))
+        val warmup=recordingPlan("warmup")
+        compose.onNodeWithTag("plan-search").performTextReplacement(compose.activity.workoutName(warmup))
+        compose.onNodeWithTag("plan-search").performImeAction()
+        library.performScrollToNode(hasTestTag("plan-warmup_elliptical")); screen("matrix-cards")
         if(args.getString("expectedColumns")!=null) {
             val expected=args.getString("expectedColumns")!!.toInt(); val ids=listOf("warmup","recovery","steady20").take(expected)
             val nodes=ids.map { compose.onNodeWithTag("plan-${it}_elliptical").fetchSemanticsNode().boundsInRoot }
@@ -238,17 +279,31 @@ class V030UiTest {
         }
     }
     @Test fun debugSampleButtonsLoadAndPreciselyClearTheFormalDataset() {
+        fun checkLoadedCounts() {
+            val expected=compose.activity.getString(R.string.debug_samples_count,4,780)
+            val count=hasTestTag("debug-sample-count")
+            val loading=text(R.string.loading)
+            compose.waitUntil(90000) {
+                val labels=compose.onAllNodes(count).fetchSemanticsNodes()
+                if(labels.isEmpty()) return@waitUntil false
+                val label=labels.single().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
+                assertTrue("Unexpected stored count during refresh: $label",label==loading || label==expected)
+                label==expected
+            }
+        }
         page(2)
         compose.onNodeWithTag("device-list").performScrollToNode(hasTestTag("debug-load-samples"))
         val beforeLoad=c.repo.revision.value
         compose.onNodeWithTag("debug-load-samples").performClick()
         compose.waitUntil(360000) { c.repo.revision.value>beforeLoad && c.repo.users.value.any { it.id==DebugDataset.userIds[0] && it.available } && !c.repo.maintenance.value }
         assertEquals(780,runBlocking(Dispatchers.IO) { DebugSampleStore(c.repo).info().sessions })
+        checkLoadedCounts()
         screen("debug-loaded")
         compose.onNodeWithTag("debug-view-samples").reveal().performClick()
         compose.waitUntil(30000) { compose.onAllNodesWithTag("history-loading").fetchSemanticsNodes().isEmpty() }; screen("debug-history")
         page(2); compose.onNodeWithTag("device-list").performScrollToNode(hasTestTag("debug-clear-samples"))
         // Returning to Devices recreates the panel; wait for its asynchronous count refresh.
+        checkLoadedCounts()
         compose.waitUntil(90000) { compose.onAllNodes(hasTestTag("debug-clear-samples") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         screen("debug-before-clear")
         compose.onNodeWithTag("debug-clear-samples").performClick()
@@ -261,30 +316,129 @@ class V030UiTest {
     }
     @Test fun localPhotoPickerPreviewsThenPersistsPrivateAvatar() {
         val resolver=compose.activity.contentResolver
-        val uri=resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,android.content.ContentValues().apply {
-            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"v030-avatar.png")
+        val filename="v030-avatar-${System.currentTimeMillis()}.png"
+        // Some API 29 DocumentsUI builds only provide Recent and Downloads.
+        val inDownloads=android.os.Build.VERSION.SDK_INT==29
+        val collection=if(inDownloads) android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val uri=resolver.insert(collection,android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,filename)
+            put(android.provider.MediaStore.Images.Media.IS_PENDING,1)
+            put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,if(inDownloads) "Download" else "Pictures/OpenMOBI-test")
+            put(android.provider.MediaStore.Images.Media.DATE_TAKEN,System.currentTimeMillis())
             put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png")
         })!!
         val bitmap=android.graphics.Bitmap.createBitmap(640,400,android.graphics.Bitmap.Config.ARGB_8888)
         android.graphics.Canvas(bitmap).apply { drawColor(android.graphics.Color.rgb(54,117,152)); drawCircle(320f,170f,95f,android.graphics.Paint().apply { color=android.graphics.Color.rgb(247,200,121) }) }
-        resolver.openOutputStream(uri)!!.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }; bitmap.recycle()
         try {
+            resolver.openOutputStream(uri)!!.use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)) }
+            bitmap.recycle()
+            assertEquals(1,resolver.update(uri,android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Images.Media.IS_PENDING,0)
+            },null,null))
             compose.onNodeWithTag("current-user").performClick(); compose.onNodeWithTag("add-user").reveal().performClick()
             compose.onNodeWithTag("user-name").performTextReplacement(addedName); screen("photo-name-ime")
             compose.onNodeWithTag("user-name").assertTextContains(addedName)
-            UiDevice.getInstance(inst).pressBack(); screen("photo-before-picker")
+            UiDevice.getInstance(inst).pressBack()
+            compose.waitForIdle()
+            // Without a soft keyboard Back requests dismissal of the editor itself.
+            val keepEditing = text(R.string.plan_keep_editing)
+            if (compose.onAllNodesWithText(keepEditing).fetchSemanticsNodes().isNotEmpty()) {
+                screen("photo-keep-editing")
+                compose.onNodeWithText(keepEditing).assertIsDisplayed().performClick()
+            }
+            compose.onNodeWithText(text(R.string.plan_unsaved)).assertDoesNotExist()
+            screen("photo-before-picker")
             compose.onNodeWithTag("user-name").assertTextContains(addedName)
             compose.onNodeWithTag("choose-avatar").reveal().performClick()
             val device=UiDevice.getInstance(inst)
-            val picked=device.wait(Until.findObject(By.descStartsWith("Photo taken on")),5000)
-                ?: device.wait(Until.findObject(By.text("v030-avatar.png")),15000)
-                ?: device.wait(Until.findObject(By.descContains("v030-avatar")),5000)
+            // DocumentsUI can remember Downloads from the preceding CSV export.
+            if(inDownloads) {
+                val roots = device.wait(Until.findObject(By.desc("Show roots")),20000)
+                val drawer = By.text("Open from")
+                if (!device.hasObject(drawer) && !device.hasObject(By.text("Downloads"))) {
+                    requireNotNull(roots).click()
+                    assertTrue("DocumentsUI roots did not open",device.wait(Until.hasObject(drawer),15000))
+                }
+                if (device.hasObject(drawer)) {
+                    // A toolbar title and file names underneath the drawer can
+                    // still be visible to UIAutomator. Only tap the drawer row.
+                    device.waitForIdle(3000)
+                    device.dumpWindowHierarchy(File(compose.activity.getExternalFilesDir(null),"photo-roots.xml"))
+                    device.wait(Until.findObjects(By.text("Downloads")),15000)
+                        .filter { it.visibleCenter.x < device.displayWidth / 2 }
+                        .maxBy { it.visibleCenter.y }.click()
+                    // Some DocumentsUI versions keep the drawer open when
+                    // its already selected root is tapped. Back closes just
+                    // the drawer. Require the exact generated file below.
+                    if (!device.wait(Until.gone(drawer),4000) && device.hasObject(drawer)) {
+                        device.pressBack()
+                    }
+                    assertTrue("DocumentsUI roots obscure the file",device.wait(Until.gone(drawer),15000))
+                }
+                assertTrue("Downloads did not open",device.wait(Until.hasObject(By.text("Downloads")),15000))
+                device.waitForIdle(2000)
+            } else if(device.wait(Until.hasObject(By.text("Downloads")),4000)) {
+                device.findObject(By.desc("Show roots"))?.let { roots ->
+                    roots.click()
+                    device.wait(Until.findObject(By.text("Recent")),10000)?.click()
+                    device.waitForIdle(2000)
+                }
+            }
+            device.wait(Until.findObject(By.desc("List view")),5000)?.click()
+            // Android 14's photo picker exposes timestamps instead of filenames.
+            // Only select the generated two-colour fixture, never a generic first photo.
+            val thumbnail=By.res("com.android.providers.media.module","icon_thumbnail")
+            val generated=if (device.wait(Until.hasObject(thumbnail),6000)) {
+                val shot=inst.uiAutomation.takeScreenshot()
+                try {
+                    device.findObjects(thumbnail).singleOrNull { item ->
+                        val b=item.visibleBounds
+                        if (shot==null || b.isEmpty || b.right>shot.width || b.bottom>shot.height) return@singleOrNull false
+                        fun matches(x:Int,y:Int,r:Int,g:Int,blue:Int):Boolean {
+                            val pixel=shot.getPixel(x,y)
+                            return kotlin.math.abs(android.graphics.Color.red(pixel)-r)<12 &&
+                                kotlin.math.abs(android.graphics.Color.green(pixel)-g)<12 &&
+                                kotlin.math.abs(android.graphics.Color.blue(pixel)-blue)<12
+                        }
+                        matches(b.centerX(),b.centerY(),247,200,121) &&
+                            matches(b.left+b.width()/8,b.centerY(),54,117,152) &&
+                            matches(b.centerX(),b.bottom-b.height()/8,54,117,152)
+                    }
+                } finally { shot?.recycle() }
+            } else null
+            if (!inDownloads && generated==null && device.wait(Until.hasObject(By.text("No items")),3000)) {
+                // DocumentsUI on API 29 can cache an empty Recent list. Open
+                // the fixture's actual media bucket instead of relying on recency.
+                device.findObject(By.desc("Show roots"))?.click()
+                device.wait(Until.findObject(By.text("Images")),10000)?.click()
+                device.wait(Until.findObject(By.text("OpenMOBI-test")),15000)?.click()
+                device.wait(Until.findObject(By.desc("List view")),4000)?.click()
+            }
+            val picked=generated ?: device.wait(Until.findObject(By.text(filename)),30000)
+                ?: device.wait(Until.findObject(By.descContains(filename)),5000)
             if(picked==null) { device.dumpWindowHierarchy(File(compose.activity.getExternalFilesDir(null),"photo-picker.xml")); screen("photo-picker-unresolved") }
             assertNotNull("Local image should be visible in the system document picker",picked); picked!!.click()
-            compose.waitUntil(30000) { compose.onAllNodesWithText(text(R.string.user_photo_apply)).fetchSemanticsNodes().isNotEmpty() }; screen("photo-preview")
+            // Wait for the editor window before touching the Compose tree.
+            // The activity result launches the decoder in rememberCoroutineScope.
+            // A UIAutomator-only wait does not advance the Compose test clock.
+            val applyPhoto = text(R.string.user_photo_apply)
+            val packageName = inst.targetContext.packageName
+            assertTrue("Avatar picker must return to OpenMOBI",device.wait(
+                Until.hasObject(By.pkg(packageName).text(addedName)),30000))
+            val failure = text(R.string.user_photo_failed)
+            compose.waitUntil(30000) {
+                compose.onAllNodesWithText(applyPhoto).fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithText(failure).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(failure).assertDoesNotExist()
+            compose.onNodeWithText(applyPhoto).assertIsDisplayed()
+            assertTrue("Preview must be visible in the application window",device.wait(
+                Until.hasObject(By.pkg(packageName).text(applyPhoto)),10000))
+            screen("photo-preview")
             compose.onNodeWithText(text(R.string.user_photo_apply)).performClick()
             compose.waitUntil(10000) { compose.onAllNodesWithText(text(R.string.user_photo_apply)).fetchSemanticsNodes().isEmpty() }; screen("photo-selected")
             compose.onNodeWithTag("save-user").reveal().performClick(); screen("photo-body")
+            compose.onNodeWithText(text(R.string.plan_unsaved)).assertDoesNotExist()
             compose.onNodeWithTag("user-weight").assertExists()
             compose.onNodeWithTag("save-user").reveal().performClick(); screen("photo-after-save")
             compose.waitUntil(30000) { c.repo.users.value.any { it.name==addedName && it.avatar.isNotEmpty() } }

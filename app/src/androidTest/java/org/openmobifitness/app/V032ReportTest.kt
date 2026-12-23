@@ -101,7 +101,13 @@ class V032ReportTest {
             compose.onAllNodes(hasText(label) and hasClickAction()).onLast().performClick()
             compose.waitUntil(30000) { c.finishedSession.value==last && !c.state.value.inUse }
             compose.onNodeWithTag("detail-back").assertIsDisplayed()
-            if(mode==0) { screen("saved-report"); compose.onNodeWithTag("detail-back").performClick() }
+            if(mode==0) {
+                // The toolbar is already visible while statistics are loading.
+                compose.waitUntil(30000) { compose.onAllNodesWithTag("detail-scroll").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithTag("detail-scroll").assertIsDisplayed()
+                screen("saved-report")
+                compose.onNodeWithTag("detail-back").performClick()
+            }
             else {
                 if(mode==2) {
                     compose.activityRule.scenario.recreate()

@@ -30,6 +30,8 @@
     <string name="resistance_percent" formatted="false">Resistance (%)</string>
     <string name="invalid_input">Check the name, targets and resistance (0–100).</string>
     <string name="minutes_format">%1$d min</string>
+    <string name="one_stage">1 stage</string>
+    <string name="stage_details">Stage details</string>
     <string name="stages_format">%1$d stages</string>
     <string name="stage_format">Stage %1$d / %2$d</string>
     <string name="resistance">Resistance</string>
@@ -76,7 +78,7 @@
     <string name="export_backup">Export full backup</string>
     <string name="import_file">Import CSV or backup</string>
     <string name="import_preview">Review import</string>
-    <string name="import_summary">%1$d sessions · %2$d samples · %3$d workouts. Identical records are skipped; conflicts cancel the import.</string>
+    <string name="import_summary">Sessions\u00a0%1$,d · Samples\u00a0%2$,d\nWorkouts\u00a0%3$,d</string>
     <string name="import_done">Import complete</string>
     <string name="import_failed">Import could not be completed. Check the format, references and duplicate IDs. No partial records were saved.</string>
     <string name="io_failed">File operation failed. Check available storage and access.</string>

@@ -36,11 +36,12 @@ class AutomaticOverlayTest {
             return activity
         }
         launchApp(); awaitState { foreground()!=null && c.state.value.ready }
+        c.prepareRecordingFixture()
         val activity=foreground()!!
         instrumentation.runOnMainSync {
             c.setTheme("light"); c.display.floating(true); c.display.automaticFloating(true)
             DisplayScope.entries.forEach { c.display.save(it,it.defaults) }
-            c.setDemo(true); c.select(Presets.all[0]); activity.startTraining()
+            c.setDemo(true); c.select(recordingPlan("warmup")); activity.startTraining()
         }
         awaitState { (c.state.value.session?.elapsedMs ?: 0)>1500 }
         val expand=activity.getString(R.string.expand_panel)

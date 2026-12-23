@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -61,6 +62,7 @@ private val HeroSecondary=Color(0xFFCCD5E1)
         BoxWithConstraints(Modifier.padding(16.dp)) {
             val wide=maxWidth/LocalDensity.current.fontScale>=600.dp || (compact && maxWidth/LocalDensity.current.fontScale>=460.dp)
             val metricWidth=if(wide) (maxWidth-49.dp)/2 else maxWidth
+            val tight=metricWidth/LocalDensity.current.fontScale<200.dp
             val ringRadius=(metricWidth*(if(wide) .20f else .28f)).coerceIn(if(compact) 48.dp else 54.dp,if(compact) 58.dp else 82.dp)
             val ringInset=if(wide) ringRadius+8.dp else 18.dp
             // Anchor the center above the card, rather than measuring an artwork
@@ -72,9 +74,11 @@ private val HeroSecondary=Color(0xFFCCD5E1)
             val hintDistance=(hintTop+ringLift).value
             val hintInset=if(hintDistance>=safeRadius.value) 0.dp else
                 (ringInset.value+sqrt(safeRadius.value*safeRadius.value-hintDistance*hintDistance)).dp
+            val idle=link.phase=="disconnected" && link.name.isBlank() && !state.demo && !c.canStart()
+            var showToday by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
             val intro: @Composable ()->Unit = {
                 Box(Modifier.fillMaxWidth()) {
-                    Canvas(Modifier.matchParentSize()) {
+                    if(!tight) Canvas(Modifier.matchParentSize()) {
                         clipRect(left=0f,top=-16.dp.toPx(),right=size.width+if(wide) 0f else 16.dp.toPx(),bottom=size.height) {
                             val center=Offset(size.width-ringInset.toPx(),-ringLift.toPx())
                             brandColors.forEachIndexed { i,color ->
@@ -84,25 +88,26 @@ private val HeroSecondary=Color(0xFFCCD5E1)
                     }
                     Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
                         Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(R.string.free_training),Modifier.fillMaxWidth().padding(end=ringInset+safeRadius),fontSize=if(compact) 22.sp else 27.sp,lineHeight=titleLineHeight,fontWeight=FontWeight.Bold)
-                            if(!compact && LocalDensity.current.fontScale<1.5f) Text(stringResource(R.string.free_training_help),Modifier.fillMaxWidth().padding(end=hintInset),style=MaterialTheme.typography.bodySmall,color=HeroSecondary)
+                            Text(stringResource(R.string.free_training),Modifier.fillMaxWidth().padding(end=if(tight) 0.dp else ringInset+safeRadius),fontSize=if(compact) 22.sp else 27.sp,lineHeight=titleLineHeight,fontWeight=FontWeight.Bold)
+                            if((idle || wide) && !compact && LocalDensity.current.fontScale<1.5f) Text(stringResource(R.string.free_training_help),Modifier.fillMaxWidth().padding(end=hintInset),style=MaterialTheme.typography.bodySmall,color=HeroSecondary)
                         }
-                        Surface(onClick={ activity.page.value=2 },modifier=Modifier.fillMaxWidth().testTag("hero-device"),color=Color.White.copy(alpha=.08f),contentColor=Color.White,shape=RoundedCornerShape(12.dp)) {
+                        // An unnamed, disconnected device and Connect both led to the same page.
+                        if(!idle) Surface(onClick={ activity.page.value=2 },modifier=Modifier.fillMaxWidth().testTag("hero-device"),color=Color.White.copy(alpha=.08f),contentColor=Color.White,shape=RoundedCornerShape(12.dp)) {
                             Row(Modifier.heightIn(min=48.dp).padding(horizontal=12.dp,vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                                MachineGlyph(c.displayMachine())
+                                MachineGlyph(c.displayMachine(),color=Color.White)
                                 Text((if(state.demo) stringResource(R.string.demo) else link.name.takeIf { it.isNotBlank() } ?: machineName(link.machine))+" · "+stringResource(if(state.demo) R.string.connected else connectionStatus(link)),Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
                                 Icon(Icons.Default.KeyboardArrowRight,null,Modifier.size(18.dp))
                             }
                         }
                         val buttonMeasurer=rememberTextMeasurer()
                         val buttonStyle=MaterialTheme.typography.labelLarge
-                        val startLabel=stringResource(if(c.canStart()) R.string.start_recording else R.string.connect)
+                        val startLabel=stringResource(if(c.canStart()) R.string.start_recording else if(idle && !tight) R.string.connect_equipment else R.string.connect)
                         val controlLabel=stringResource(R.string.control_only)
                         val minimumButton=with(LocalDensity.current) { maxOf(buttonMeasurer.measure(startLabel,buttonStyle,maxLines=1).size.width.toDp()+45.dp,buttonMeasurer.measure(controlLabel,buttonStyle,maxLines=1).size.width.toDp()+20.dp) }
                         FlowRow(maxItemsInEachRow=if(metricWidth>=minimumButton*2+10.dp) 2 else 1,horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
                             Button(onClick={ if(c.canStart()) { c.select(null); activity.startTraining() } else activity.page.value=2 },enabled=!state.starting,modifier=Modifier.weight(1f).heightIn(min=48.dp).testTag("hero-start"),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF0062CC),contentColor=Color.White),contentPadding=PaddingValues(horizontal=10.dp,vertical=12.dp)) {
                                 Icon(if(c.canStart()) Icons.Default.PlayArrow else Icons.Default.Search,null,Modifier.size(20.dp)); Spacer(Modifier.width(5.dp))
-                                Text(stringResource(if(c.canStart()) R.string.start_recording else R.string.connect),style=MaterialTheme.typography.labelLarge)
+                                Text(startLabel,style=MaterialTheme.typography.labelLarge)
                             }
                             if(c.canStart()) OutlinedButton(onClick=activity::startControl,enabled=!state.starting,modifier=Modifier.weight(1f).heightIn(min=48.dp).testTag("hero-control"),border=BorderStroke(1.dp,HeroSecondary),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color.White),contentPadding=PaddingValues(horizontal=10.dp,vertical=12.dp)) {
                                 Text(stringResource(R.string.control_only),style=MaterialTheme.typography.labelLarge)
@@ -172,7 +177,22 @@ private val HeroSecondary=Color(0xFFCCD5E1)
                 Box(Modifier.weight(1f).align(Alignment.Top)) { intro() }
                 VerticalDivider(Modifier.height(120.dp),color=Color.White.copy(alpha=.15f))
                 Box(Modifier.weight(1f)) { today() }
-            } else Column(verticalArrangement=Arrangement.spacedBy(10.dp)) { intro(); HorizontalDivider(color=Color.White.copy(alpha=.15f)); today() }
+            } else Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                intro()
+                HorizontalDivider(color=Color.White.copy(alpha=.15f))
+                if(tight && idle && !showToday) {
+                    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("expand-today").clickable { showToday=true },
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Text(stringResource(R.string.compact_today),Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                        Icon(Icons.Default.KeyboardArrowDown,stringResource(R.string.today_activity))
+                    }
+                } else {
+                    today()
+                    if(tight && idle) TextButton(onClick={ showToday=false }) {
+                        Text(stringResource(R.string.show_less),color=Color.White)
+                    }
+                }
+            }
         }
     }
 }

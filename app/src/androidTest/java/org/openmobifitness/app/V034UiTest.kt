@@ -11,7 +11,6 @@ import org.openmobifitness.app.ble.LinkState
 import org.openmobifitness.app.data.*
 import org.openmobifitness.core.*
 import java.io.File
-import java.util.UUID
 
 /** Dedicated emulator; real Compose, controller and Room, with explicitly synthetic telemetry. */
 class V034UiTest {
@@ -36,8 +35,7 @@ class V034UiTest {
         compose.waitUntil(90000) { c.state.value.ready }
         runBlocking {
             if(c.state.value.session!=null) c.finish().join()
-            val user=c.repo.users.value.firstOrNull { it.name=="小林" && it.available } ?: UserProfile(id=UUID.nameUUIDFromBytes("v034-ui".toByteArray()).toString(),name="小林",weightKg=65.0)
-            c.repo.saveUser(user);c.switchUser(user.id).join()
+            c.switchUser(c.ensureLayoutUser()).join()
         }
         compose.runOnUiThread { c.dismissResult();c.setIdentityPolicy(IdentityPolicy.REMEMBER);c.setTheme(if(layout.contains("dark")) "dark" else "light");c.error(null) }
         page(0)

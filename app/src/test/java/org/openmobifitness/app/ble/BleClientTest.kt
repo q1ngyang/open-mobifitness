@@ -279,6 +279,19 @@ class BleClientTest {
         assertEquals("disconnected",client.state.value.phase)
         assertFalse(client.state.value.busy);assertTrue(shadowOf(gatt).isClosed)
     }
+    @Test fun missingFeedbackDoesNotImplyWriteOnlyResistance() {
+        for(subtype in listOf(1,2)) {
+            val profile=MobiProfiles.identify(Protocol.V2,16,subtype)
+            val link=LinkState(machine=profile.machine,protocol=Protocol.V2,phase="ready",
+                resistanceFeedback=profile.canReadResistance,writable=profile.canWriteResistance,range=profile.range)
+            assertFalse(link.writeOnlyResistance)
+            assertFalse(link.copy(writable=true).writeOnlyResistance)
+        }
+        val bike=LinkState(machine=Machine.BIKE,range=ResistanceRange(1.0,24.0),resistanceFeedback=false)
+        assertFalse(bike.writeOnlyResistance)
+        assertTrue(bike.copy(writable=true,busy=true).writeOnlyResistance)
+        assertFalse(bike.copy(writable=true,resistanceFeedback=true).writeOnlyResistance)
+    }
     @Test fun legacyReadOnlyModelReportsResistanceWithoutOfferingControl()=runBlocking {
         setupGatt()
         callback.onCharacteristicChanged(gatt,notify,frame().apply { this[4]=18 })

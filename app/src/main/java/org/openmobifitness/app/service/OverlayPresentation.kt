@@ -81,7 +81,7 @@ internal fun Context.overlayPresentation(c: Controller,expanded: Boolean): Overl
     })
     return OverlayPresentation(readings,elapsed,stage,remaining,
         if(workout!=null && !state.continuingManually) (if(state.done) 1f else state.progress.coerceIn(0f,1f)) else null,
-        reading(MetricId.RESISTANCE,c).let { if(link.resistanceFeedback || state.demo) it else it.copy(label=getString(R.string.resistance_commanded),value=WorkoutService.number(c.controlResistance()),unit="") },controlMode,statusText,status,state.paused,can,
+        reading(MetricId.RESISTANCE,c).let { if(!link.writeOnlyResistance || state.demo) it else it.copy(label=getString(R.string.resistance_commanded),value=WorkoutService.number(c.controlResistance()),unit="") },controlMode,statusText,status,state.paused,can,
         state.remainingMs?.takeIf { workout!=null && !state.done }?.let { minutesSeconds(it) },state.controlOnly,!disconnected,
         (state.pendingResistance ?: link.requested)?.let { "${getString(R.string.target)} ${WorkoutService.number(it)} · ${getString(R.string.overlay_pending)}" } ?: "",userName,c.range()!=null,state.completionPending)
 }

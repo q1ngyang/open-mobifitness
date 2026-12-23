@@ -61,4 +61,7 @@
     <string name="next_page">다음 페이지</string>
     <string name="stats_demo_count">데모 운동 %1$d회 포함.</string>
     <string name="export_exchange">원본 CSV 내보내기 (가져오기용)</string>
+    <string name="compact_search">검색</string>
+    <string name="compact_today">오늘</string>
+    <string name="compact_plans">계획</string>
 </resources>

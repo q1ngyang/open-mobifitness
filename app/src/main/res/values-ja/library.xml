@@ -61,4 +61,7 @@
     <string name="next_page">次のページ</string>
     <string name="stats_demo_count">デモ%1$d回を含みます。</string>
     <string name="export_exchange">交換用CSVを書き出す（復元用）</string>
+    <string name="compact_search">検索</string>
+    <string name="compact_today">今日</string>
+    <string name="compact_plans">プラン</string>
 </resources>

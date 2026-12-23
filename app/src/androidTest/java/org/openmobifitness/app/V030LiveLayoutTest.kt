@@ -11,10 +11,8 @@ import kotlinx.coroutines.*
 import org.junit.Test
 import org.junit.Rule
 import org.junit.Assert.*
-import org.openmobifitness.app.data.saveUser
 import org.openmobifitness.core.*
 import java.io.File
-import java.util.UUID
 
 /** Dedicated emulator: checks actual text layout, navigation order and selected-page behavior. */
 class V030LiveLayoutTest {
@@ -63,9 +61,7 @@ class V030LiveLayoutTest {
         compose.waitUntil(90000) { c.state.value.ready }
         runBlocking {
             if(c.state.value.session!=null) c.finish().join()
-            val id=UUID.nameUUIDFromBytes("v030-ui-a".toByteArray()).toString()
-            if(c.repo.users.value.none { it.id==id }) c.repo.saveUser(UserProfile(id,"小林",weightKg=65.0))
-            c.switchUser(id).join()
+            c.switchUser(c.ensureLayoutUser()).join()
         }
         compose.runOnUiThread {
             c.dismissResult(); c.cancelStart(); c.userPicker.value=false; c.setIdentityPolicy(IdentityPolicy.REMEMBER)

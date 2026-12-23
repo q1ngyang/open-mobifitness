@@ -1,0 +1,80 @@
+addressSuffix	name	services	role	displayName
+01	MB-R01		equipment	MB-R01
+02	MB-R01	180d	equipment	MB-R01
+03	MB-R01	8800	equipment	MB-R01
+04	MB-R01	1826	equipment	MB-R01
+05	MB-R01	180d+8800	equipment	MB-R01
+06	MB-R01	ffe0	equipment	MB-R01
+07	MRH-01		equipment	MRH-01
+08	MRH-01	180d	heart	MRH-01
+09	MRH-01	8800	equipment	MRH-01
+0A	MRH-01	1826	equipment	MRH-01
+0B	MRH-01	180d+8800	equipment	MRH-01
+0C	MRH-01	ffe0	equipment	MRH-01
+0D	MBH-01		equipment	MBH-01
+0E	MBH-01	180d	heart	MBH-01
+0F	MBH-01	8800	equipment	MBH-01
+10	MBH-01	1826	equipment	MBH-01
+11	MBH-01	180d+8800	equipment	MBH-01
+12	MBH-01	ffe0	equipment	MBH-01
+13	MEH-01		equipment	MEH-01
+14	MEH-01	180d	heart	MEH-01
+15	MEH-01	8800	equipment	MEH-01
+16	MEH-01	1826	equipment	MEH-01
+17	MEH-01	180d+8800	equipment	MEH-01
+18	MEH-01	ffe0	equipment	MEH-01
+19	MTH-01		equipment	MTH-01
+1A	MTH-01	180d	heart	MTH-01
+1B	MTH-01	8800	equipment	MTH-01
+1C	MTH-01	1826	equipment	MTH-01
+1D	MTH-01	180d+8800	equipment	MTH-01
+1E	MTH-01	ffe0	equipment	MTH-01
+1F	MOBI-E01		equipment	MOBI-E01
+20	MOBI-E01	180d	equipment	MOBI-E01
+21	MOBI-E01	8800	equipment	MOBI-E01
+22	MOBI-E01	1826	equipment	MOBI-E01
+23	MOBI-E01	180d+8800	equipment	MOBI-E01
+24	MOBI-E01	ffe0	equipment	MOBI-E01
+25	AT-R01		equipment	AT-R01
+26	AT-R01	180d	heart	AT-R01
+27	AT-R01	8800	equipment	AT-R01
+28	AT-R01	1826	equipment	AT-R01
+29	AT-R01	180d+8800	equipment	AT-R01
+2A	AT-R01	ffe0	equipment	AT-R01
+2B	AT-X01		filtered	
+2C	AT-X01	180d	heart	AT-X01
+2D	AT-X01	8800	equipment	AT-X01
+2E	AT-X01	1826	equipment	AT-X01
+2F	AT-X01	180d+8800	equipment	AT-X01
+30	AT-X01	ffe0	equipment	AT-X01
+31	Fibonacci		equipment	Fibonacci
+32	Fibonacci	180d	heart	Fibonacci
+33	Fibonacci	8800	equipment	Fibonacci
+34	Fibonacci	1826	equipment	Fibonacci
+35	Fibonacci	180d+8800	equipment	Fibonacci
+36	Fibonacci	ffe0	equipment	Fibonacci
+37	Unrelated		filtered	
+38	Unrelated	180d	heart	Unrelated
+39	Unrelated	8800	equipment	Unrelated
+3A	Unrelated	1826	equipment	Unrelated
+3B	Unrelated	180d+8800	equipment	Unrelated
+3C	Unrelated	ffe0	equipment	Unrelated
+3D			filtered	
+3E		180d	heart	
+3F		8800	equipment	
+40		1826	equipment	
+41		180d+8800	equipment	
+42		ffe0	equipment	
+43	MB-B01	1826	equipment	MB-B01
+43		1826	equipment	MB-B01
+44	MOBI-E01	fff0	equipment	MOBI-E01
+44		fff0	equipment	MOBI-E01
+45	AT-R01	8800	equipment	AT-R01
+45	AT-R01	180d	equipment	AT-R01
+46		8800	equipment	
+46		180d	equipment	
+47	HR-Monitor	180d	heart	HR-Monitor
+47		180d	heart	HR-Monitor
+48	AT-X01	180d	heart	AT-X01
+49	MEH-01	180d	heart	MEH-01
+49	MEH-01	8800	equipment	MEH-01

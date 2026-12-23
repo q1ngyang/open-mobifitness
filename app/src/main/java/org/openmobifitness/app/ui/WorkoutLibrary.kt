@@ -99,17 +99,33 @@ import org.openmobifitness.core.*
         editorCsv=Exchange.workouts(listOf(draft)); detailId=null
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val compact=maxHeight<440.dp
+        val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val compact=maxHeight<440.dp || maxHeight/scale<560.dp || maxWidth/scale<320.dp
         val padding=if(compact) 12.dp else 16.dp
         val contentWidth=maxWidth-padding*2
-        val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
+        val tight=contentWidth/scale<210.dp
         val minimum=300.dp*scale.coerceAtLeast(1f)
         val columns=when { contentWidth>=940.dp && contentWidth>=minimum*3+32.dp -> 3; contentWidth>=616.dp && contentWidth>=minimum*2+16.dp -> 2; else -> 1 }
-        LazyColumn(Modifier.fillMaxSize().testTag("plan-library"),contentPadding=PaddingValues(padding),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+        LazyColumn(Modifier.fillMaxSize().testTag("plan-library"),contentPadding=PaddingValues(padding),verticalArrangement=Arrangement.spacedBy(if(compact) 10.dp else 16.dp)) {
             item { FreeTrainingCard(activity,c,state,link,compact) }
             item {
-                val heading: @Composable (Modifier)->Unit = { modifier -> Text(stringResource(R.string.library),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,modifier=modifier) }
-                val create: @Composable ()->Unit = { if(machine in WorkoutPolicy.supported) FilledTonalButton(enabled=!c.identityLocked,onClick={ edit(Workout(title=resources.getString(R.string.new_workout),ownerUserId=ownerId,machine=machine,steps=listOf(Step(target=300.0,id=java.util.UUID.randomUUID().toString())))) },modifier=Modifier.testTag("new-plan")) { Icon(Icons.Default.Add,null,Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.new_workout)) } }
+                val heading: @Composable (Modifier)->Unit = { modifier -> Text(stringResource(if(tight) R.string.compact_plans else R.string.library),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold,modifier=modifier) }
+                val create: @Composable ()->Unit = {
+                    if(machine in WorkoutPolicy.supported) {
+                        val onCreate = { edit(Workout(title=resources.getString(R.string.new_workout),
+                            ownerUserId=ownerId,machine=machine,steps=listOf(Step(target=300.0,id=java.util.UUID.randomUUID().toString())))) }
+                        val label=stringResource(R.string.new_workout)
+                        if(compact && contentWidth/scale<380.dp) {
+                            FilledTonalIconButton(enabled=!c.identityLocked,onClick=onCreate,
+                                modifier=Modifier.size(48.dp).testTag("new-plan")) { Icon(Icons.Default.Add,label) }
+                        } else FilledTonalButton(enabled=!c.identityLocked,onClick=onCreate,
+                            modifier=Modifier.heightIn(min=48.dp).testTag("new-plan")) {
+                            Icon(Icons.Default.Add,null,Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(label)
+                        }
+                    }
+                }
                 // Fit the actual translated title and action instead of a fixed phone-width cutoff.
                 Layout(content={ heading(Modifier); create() },modifier=Modifier.fillMaxWidth()) { children,constraints ->
                     val loose=constraints.copy(minWidth=0,minHeight=0)
@@ -133,7 +149,7 @@ import org.openmobifitness.core.*
                     listOf(R.string.all_items,R.string.plan_my,R.string.favorites,R.string.builtin_plans).forEachIndexed { index,label -> FilterChip(source==index,onClick={ source=index },label={ Text(stringResource(label)) }) }
                 } }
                 val searchTools: @Composable (Modifier)->Unit = { modifier -> Row(modifier,verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    SearchBox(search,{ search=it },stringResource(R.string.search_plans),Modifier.weight(1f),"plan-search")
+                    SearchBox(search,{ search=it },stringResource(if(tight) R.string.compact_search else R.string.search_plans),Modifier.weight(1f),"plan-search")
                     Box {
                         FilledTonalIconButton(onClick={ durationMenu=true },modifier=Modifier.size(48.dp)) { FilterGlyph(stringResource(R.string.plan_duration_filter)) }
                         DropdownMenu(durationMenu,onDismissRequest={ durationMenu=false }) { PlanDuration.entries.forEach { value -> DropdownMenuItem(text={ Text(stringResource(durationLabel(value))) },leadingIcon={ if(duration==value.name) Icon(Icons.Default.Check,null) },onClick={ duration=value.name; durationMenu=false }) } }
@@ -161,7 +177,7 @@ import org.openmobifitness.core.*
                 if(!connected) Text(stringResource(blockedLabel),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(enabled=!c.identityLocked,onClick={ edit(w) }) { Text(stringResource(if(w.builtin) R.string.duplicate else R.string.edit)) }
-                    Button(enabled=!c.identityLocked,onClick={ if(connected) { c.select(w); detailId=null; activity.startTraining() } else { detailId=null; activity.page.value=2 } },modifier=Modifier.testTag("start-plan")) { Text(stringResource(if(connected) R.string.start else blockedLabel)) }
+                    Button(enabled=!c.identityLocked,onClick={ if(connected) { c.select(w); detailId=null; activity.startTraining() } else { detailId=null; activity.page.value=2 } },modifier=Modifier.testTag("start-plan")) { Text(stringResource(if(connected) R.string.start else R.string.connect_equipment)) }
                 }
             }
         }) {
@@ -176,7 +192,7 @@ import org.openmobifitness.core.*
             EditorSection(stringResource(R.string.stage_overview)) { w.steps.forEachIndexed { index,step ->
                 if(index>0) HorizontalDivider()
                 Text("${index+1}. "+stringResource(stageKindLabel(step.kind)),fontWeight=FontWeight.SemiBold)
-                Text(stepDescription(step))
+                Text(stepDescription(step, if (connected) c.range() else null))
                 step.speedTargetMps?.let { Text(stringResource(R.string.stage_speed_target)+" · "+WorkoutService.number(it*if(imperial) 2.236936292 else 3.6)+if(imperial) " mph" else " km/h") }
                 step.inclineTargetPercent?.let { Text(stringResource(R.string.stage_incline_target)+" · "+WorkoutService.number(it)) }
                 Text(stringResource(metricLabel(frequencyMetric(machine)))+" · "+context.rangeText(step.frequency.resolve(w.hints.frequency),frequencyUnit(machine)),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -202,7 +218,7 @@ import org.openmobifitness.core.*
             Row(verticalAlignment=Alignment.Top) {
                 Column(Modifier.weight(1f).padding(top=8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                     Text(workoutTitle(w),fontWeight=FontWeight.SemiBold,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
-                    Text((if(w.steps.all { it.condition==Condition.TIME }) stringResource(R.string.minutes_format,(w.steps.sumOf { it.target }/60).toInt())+" · " else "")+stringResource(R.string.stages_format,w.steps.size),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text((if(w.steps.all { it.condition==Condition.TIME }) stringResource(R.string.minutes_format,(w.steps.sumOf { it.target }/60).toInt())+" · " else "")+(if(w.steps.size==1) stringResource(R.string.one_stage) else stringResource(R.string.stages_format,w.steps.size)),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconToggleButton(checked=favorite,onCheckedChange={ onFavorite() },modifier=Modifier.testTag("favorite-${w.id}")) { FavoriteGlyph(favorite,stringResource(if(favorite) R.string.favorite_remove else R.string.favorite_add)) }
             }
